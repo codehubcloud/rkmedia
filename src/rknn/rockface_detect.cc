@@ -138,6 +138,12 @@ bool RockFaceDetect::FaceDetect(std::shared_ptr<easymedia::ImageBuffer> image,
   }
   RKMEDIA_LOGD("rockface_detect cost time %lldus\n", cost_time.GetAndReset());
 
+  static int first_face_log = false;
+  if (!first_face_log) {
+    RKMEDIA_LOGI("First face detected\n");
+    first_face_log = true;
+  }
+
   rockface_det_array_t track_array;
   ret = rockface_autotrack(face_handle_, &input_image, 4, face_array,
                            &track_array, auto_track);

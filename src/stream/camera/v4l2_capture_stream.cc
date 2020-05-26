@@ -415,6 +415,11 @@ std::shared_ptr<MediaBuffer> V4L2CaptureStream::Read() {
     RKMEDIA_LOGI("%s, ioctl(VIDIOC_DQBUF): %m\n", dev);
     return nullptr;
   }
+  static int first_frame_log = false;
+  if (!first_frame_log) {
+    RKMEDIA_LOGI("Output first frame\n");
+    first_frame_log = true;
+  }
   struct timeval buf_ts = buf.timestamp;
   MediaBuffer &mb = buffer_vec[buf.index];
   std::shared_ptr<MediaBuffer> ret_buf;
