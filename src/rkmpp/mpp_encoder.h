@@ -113,6 +113,7 @@ private:
 #ifdef MPP_SUPPORT_HW_OSD
   MppBufferGroup osd_buf_grp;
   MppEncOSDData osd_data;
+  MppEncOSDData2 osd_data2;
 #endif // MPP_SUPPORT_HW_OSD
 
 #ifdef RGA_OSD_ENABLE
