@@ -369,6 +369,15 @@ target_include_directories(rkmedia_vi_get_frame_test PRIVATE ${CMAKE_SOURCE_DIR}
 install(TARGETS rkmedia_vi_get_frame_test RUNTIME DESTINATION "bin")
 
 #--------------------------
+#  rkmedia_vi_electrostatic_protection
+#--------------------------
+add_executable(rkmedia_vi_electrostatic_protection rkmedia_vi_electrostatic_protection.c ${COMMON_SRC})
+add_dependencies(rkmedia_vi_electrostatic_protection easymedia)
+target_link_libraries(rkmedia_vi_electrostatic_protection easymedia)
+target_include_directories(rkmedia_vi_electrostatic_protection PRIVATE ${CMAKE_SOURCE_DIR}/include)
+install(TARGETS rkmedia_vi_electrostatic_protection RUNTIME DESTINATION "bin")
+
+#--------------------------
 #  rkmedia_vi_luma_only_mode_test
 #--------------------------
 add_executable(rkmedia_vi_luma_only_mode_test rkmedia_vi_luma_only_mode_test.c ${COMMON_SRC})
