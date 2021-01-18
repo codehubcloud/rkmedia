@@ -337,13 +337,12 @@ if(V4L2_CAPTURE)
 link_directories(${PROJECT_SOURCE_DIR}/librtsp/)
 add_executable(rkmedia_vi_rockx_venc_rtsp_test rkmedia_vi_rockx_venc_rtsp_test.c ${COMMON_SRC})
 add_dependencies(rkmedia_vi_rockx_venc_rtsp_test easymedia)
-target_link_libraries(rkmedia_vi_rockx_venc_rtsp_test rtsp rockx easymedia)
+target_link_libraries(rkmedia_vi_rockx_venc_rtsp_test rtsp rockx easymedia rga)
 target_include_directories(rkmedia_vi_rockx_venc_rtsp_test PRIVATE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SYSROOT}/usr/include/rockx)
 install(TARGETS rkmedia_vi_rockx_venc_rtsp_test RUNTIME DESTINATION "bin")
 install(FILES rtsp-nn.cfg DESTINATION share)
 endif() #if(V4L2_CAPTURE)
 endif() #if(ROCKX)
-
 
 ############################################################
 # RKNN Module tests
@@ -503,6 +502,14 @@ add_dependencies(rkmedia_muxer_test easymedia)
 target_link_libraries(rkmedia_muxer_test easymedia)
 target_include_directories(rkmedia_muxer_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 install(TARGETS rkmedia_muxer_test RUNTIME DESTINATION "bin")
+
+############################################################
+# ROCKX TEST
+############################################################
+option(COMPILES_ROCKX_TEST "Enable rockx tests" ON)
+if(COMPILES_ROCKX_TEST)
+  add_subdirectory(rockx_demo)
+endif()
 
 ############################################################
 # STRESS TEST
