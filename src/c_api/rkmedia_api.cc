@@ -6,6 +6,7 @@
 #include <condition_variable>
 #include <fcntl.h>
 #include <mutex>
+#include <sstream>
 #include <string>
 #include <unistd.h>
 
@@ -51,17 +52,29 @@ typedef struct _RkmediaVencAttr {
   RK_BOOL bFullFunc; // Used to distinguish jpeg or jpeg light
 } RkmediaVencAttr;
 
-typedef struct _RkmediaVIAttr { VI_CHN_ATTR_S attr; } RkmediaVIAttr;
+typedef struct _RkmediaVIAttr {
+  VI_CHN_ATTR_S attr;
+} RkmediaVIAttr;
 
-typedef struct _RkmediaAIAttr { AI_CHN_ATTR_S attr; } RkmediaAIAttr;
+typedef struct _RkmediaAIAttr {
+  AI_CHN_ATTR_S attr;
+} RkmediaAIAttr;
 
-typedef struct _RkmediaAOAttr { AO_CHN_ATTR_S attr; } RkmediaAOAttr;
+typedef struct _RkmediaAOAttr {
+  AO_CHN_ATTR_S attr;
+} RkmediaAOAttr;
 
-typedef struct _RkmediaAENCAttr { AENC_CHN_ATTR_S attr; } RkmediaAENCAttr;
+typedef struct _RkmediaAENCAttr {
+  AENC_CHN_ATTR_S attr;
+} RkmediaAENCAttr;
 
-typedef struct _RkmediaADECAttr { ADEC_CHN_ATTR_S attr; } RkmediaADECAttr;
+typedef struct _RkmediaADECAttr {
+  ADEC_CHN_ATTR_S attr;
+} RkmediaADECAttr;
 
-typedef struct _RkmediaVDECAttr { VDEC_CHN_ATTR_S attr; } RkmediaVDECAttr;
+typedef struct _RkmediaVDECAttr {
+  VDEC_CHN_ATTR_S attr;
+} RkmediaVDECAttr;
 
 typedef ALGO_MD_ATTR_S RkmediaMDAttr;
 typedef ALGO_OD_ATTR_S RkmediaODAttr;
@@ -85,6 +98,7 @@ typedef struct _RkmediaChannel {
   std::list<std::shared_ptr<easymedia::Flow>> rkmedia_flow_list;
   OutCbFunc out_cb;
   EventCbFunc event_cb;
+  RK_VOID *event_handle;
 
   union {
     RkmediaVIAttr vi_attr;
@@ -170,6 +184,9 @@ typedef struct VideoMixDevice_ {
   RkmediaChannel VmChns[VMIX_MAX_CHN_NUM];
 } VideoMixDevice;
 VideoMixDevice g_vmix_dev[VMIX_MAX_DEV_NUM];
+
+RkmediaChannel g_muxer_chns[MUXER_MAX_CHN_NUM];
+std::mutex g_muxer_mtx;
 
 static unsigned char g_sys_init;
 
@@ -291,6 +308,7 @@ static void Reset_Channel_Table(RkmediaChannel *tbl, int cnt, MOD_ID_E mid) {
     tbl[i].status = CHN_STATUS_CLOSED;
     tbl[i].out_cb = nullptr;
     tbl[i].event_cb = nullptr;
+    tbl[i].event_handle = nullptr;
     tbl[i].bind_ref_pre = 0;
     tbl[i].bind_ref_nxt = 0;
     tbl[i].bColorTblInit = RK_FALSE;
@@ -316,6 +334,7 @@ RK_S32 RK_MPI_SYS_Init() {
   Reset_Channel_Table(g_adec_chns, ADEC_MAX_CHN_NUM, RK_ID_ADEC);
   Reset_Channel_Table(g_vo_chns, VO_MAX_CHN_NUM, RK_ID_VO);
   Reset_Channel_Table(g_vdec_chns, VDEC_MAX_CHN_NUM, RK_ID_VDEC);
+  Reset_Channel_Table(g_muxer_chns, MUXER_MAX_CHN_NUM, RK_ID_MUXER);
 
   // init video mixer device
   for (RK_U16 i = 0; i < VMIX_MAX_DEV_NUM; i++) {
@@ -376,6 +395,7 @@ RK_VOID RK_MPI_SYS_DumpChn(MOD_ID_E enModId) {
     RKMEDIA_LOGI("  Chn[%d]->bind_ref_nxt:%d\n", i, pChns[i].bind_ref_nxt);
     RKMEDIA_LOGI("  Chn[%d]->output_cb:%p\n", i, pChns[i].out_cb);
     RKMEDIA_LOGI("  Chn[%d]->event_cb:%p\n\n", i, pChns[i].event_cb);
+    RKMEDIA_LOGI("  Chn[%d]->event_handle:%p\n\n", i, pChns[i].event_handle);
   }
 }
 
@@ -952,41 +972,53 @@ static void FlowEventCallback(void *handle, void *data) {
 
   switch (target_chn->mode_id) {
   case RK_ID_ALGO_MD: {
+    // rkmedia c++ struct
     MoveDetectEvent *rkmedia_md_event = (MoveDetectEvent *)data;
     MoveDetecInfo *rkmedia_md_info = rkmedia_md_event->data;
-    EVENT_S stEvent;
-
-    stEvent.mode_id = RK_ID_ALGO_MD;
-    stEvent.type = RK_EVENT_MD;
-    stEvent.md_event.u16Cnt = rkmedia_md_event->info_cnt;
-    stEvent.md_event.u32Width = rkmedia_md_event->ori_width;
-    stEvent.md_event.u32Height = rkmedia_md_event->ori_height;
+    // rkmedia c struct
+    MD_EVENT_S stMdEvent;
+    stMdEvent.u16Cnt = rkmedia_md_event->info_cnt;
+    stMdEvent.u32Width = rkmedia_md_event->ori_width;
+    stMdEvent.u32Height = rkmedia_md_event->ori_height;
     for (int i = 0; i < rkmedia_md_event->info_cnt; i++) {
-      stEvent.md_event.stRects[i].s32X = (RK_S32)rkmedia_md_info[i].x;
-      stEvent.md_event.stRects[i].s32Y = (RK_S32)rkmedia_md_info[i].y;
-      stEvent.md_event.stRects[i].u32Width = (RK_U32)rkmedia_md_info[i].w;
-      stEvent.md_event.stRects[i].u32Width = (RK_U32)rkmedia_md_info[i].h;
+      stMdEvent.stRects[i].s32X = (RK_S32)rkmedia_md_info[i].x;
+      stMdEvent.stRects[i].s32Y = (RK_S32)rkmedia_md_info[i].y;
+      stMdEvent.stRects[i].u32Width = (RK_U32)rkmedia_md_info[i].w;
+      stMdEvent.stRects[i].u32Width = (RK_U32)rkmedia_md_info[i].h;
     }
-    target_chn->event_cb(&stEvent);
+    target_chn->event_cb(target_chn->event_handle, &stMdEvent);
   } break;
   case RK_ID_ALGO_OD: {
+    // rkmedia c++ struct
     OcclusionDetectEvent *rkmedia_od_event = (OcclusionDetectEvent *)data;
     OcclusionDetecInfo *rkmedia_od_info = rkmedia_od_event->data;
-    EVENT_S stEvent;
-
-    stEvent.mode_id = RK_ID_ALGO_OD;
-    stEvent.type = RK_EVENT_OD;
-    stEvent.stOdEvent.u16Cnt = rkmedia_od_event->info_cnt;
-    stEvent.stOdEvent.u32Width = rkmedia_od_event->img_width;
-    stEvent.stOdEvent.u32Height = rkmedia_od_event->img_height;
+    // rkmedia c struct
+    OD_EVENT_S stOdEvent;
+    stOdEvent.u16Cnt = rkmedia_od_event->info_cnt;
+    stOdEvent.u32Width = rkmedia_od_event->img_width;
+    stOdEvent.u32Height = rkmedia_od_event->img_height;
     for (int i = 0; i < rkmedia_od_event->info_cnt; i++) {
-      stEvent.stOdEvent.stRects[i].s32X = (RK_S32)rkmedia_od_info[i].x;
-      stEvent.stOdEvent.stRects[i].s32Y = (RK_S32)rkmedia_od_info[i].y;
-      stEvent.stOdEvent.stRects[i].u32Width = (RK_U32)rkmedia_od_info[i].w;
-      stEvent.stOdEvent.stRects[i].u32Height = (RK_U32)rkmedia_od_info[i].h;
-      stEvent.stOdEvent.u16Occlusion[i] = (RK_U16)rkmedia_od_info[i].occlusion;
+      stOdEvent.stRects[i].s32X = (RK_S32)rkmedia_od_info[i].x;
+      stOdEvent.stRects[i].s32Y = (RK_S32)rkmedia_od_info[i].y;
+      stOdEvent.stRects[i].u32Width = (RK_U32)rkmedia_od_info[i].w;
+      stOdEvent.stRects[i].u32Height = (RK_U32)rkmedia_od_info[i].h;
+      stOdEvent.u16Occlusion[i] = (RK_U16)rkmedia_od_info[i].occlusion;
     }
-    target_chn->event_cb(&stEvent);
+    target_chn->event_cb(target_chn->event_handle, &stOdEvent);
+  } break;
+  case RK_ID_MUXER: {
+    MuxerEvent *rkmedia_muxer_event = (MuxerEvent *)data;
+    MUXER_EVENT_INFO_S stMuxerEvent;
+    memset(&stMuxerEvent, 0, sizeof(stMuxerEvent));
+    stMuxerEvent.enEvent = (MUXER_EVENT_E)rkmedia_muxer_event->type;
+    if (strlen(rkmedia_muxer_event->file_name) > 0) {
+      memcpy(stMuxerEvent.unEventInfo.stFileInfo.asFileName,
+             rkmedia_muxer_event->file_name,
+             strlen(rkmedia_muxer_event->file_name));
+      stMuxerEvent.unEventInfo.stFileInfo.u32Duration =
+          rkmedia_muxer_event->value;
+    }
+    target_chn->event_cb(target_chn->event_handle, &stMuxerEvent);
   } break;
   default:
     RKMEDIA_LOGE("Channle Mode ID:%d not support event callback!\n",
@@ -995,7 +1027,8 @@ static void FlowEventCallback(void *handle, void *data) {
   }
 }
 
-RK_S32 RK_MPI_SYS_RegisterEventCb(const MPP_CHN_S *pstChn, EventCbFunc cb) {
+RK_S32 RK_MPI_SYS_RegisterEventCb(const MPP_CHN_S *pstChn, RK_VOID *pHandle,
+                                  EventCbFunc cb) {
   std::shared_ptr<easymedia::Flow> flow;
   RkmediaChannel *target_chn = NULL;
 
@@ -1012,11 +1045,18 @@ RK_S32 RK_MPI_SYS_RegisterEventCb(const MPP_CHN_S *pstChn, EventCbFunc cb) {
     flow = g_algo_od_chns[pstChn->s32ChnId].rkmedia_flow;
     target_chn = &g_algo_od_chns[pstChn->s32ChnId];
     break;
+  case RK_ID_MUXER:
+    if (g_muxer_chns[pstChn->s32ChnId].status < CHN_STATUS_OPEN)
+      return -RK_ERR_SYS_NOTREADY;
+    flow = g_muxer_chns[pstChn->s32ChnId].rkmedia_flow;
+    target_chn = &g_muxer_chns[pstChn->s32ChnId];
+    break;
   default:
     return -RK_ERR_SYS_NOT_SUPPORT;
   }
 
   target_chn->event_cb = cb;
+  target_chn->event_handle = pHandle;
   flow->SetEventCallBack(target_chn, FlowEventCallback);
 
   return RK_ERR_SYS_OK;
@@ -4587,7 +4627,7 @@ RK_S32 RK_MPI_AENC_CreateChn(AENC_CHN AencChn, const AENC_CHN_ATTR_S *pstAttr) {
   RK_S32 nb_sample = 0;
   RK_S32 channels = 0;
   RK_S32 sample_rate = 0;
-  Sample_Format_E sample_format;
+  SAMPLE_FORMAT_E sample_format;
   switch (codec_type) {
   case RK_CODEC_TYPE_G711A:
     sample_format = RK_SAMPLE_FMT_S16;
@@ -5700,4 +5740,403 @@ RK_S32 RK_MPI_VMIX_SetLineInfo(VMIX_DEV VmDev, VMIX_CHN VmChn,
   g_vmix_dev[VmDev].VmMtx.unlock();
 
   return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_MUXER_EnableChn(MUXER_CHN VmChn, MUXER_CHN_ATTR_S *pstAttr) {
+  if ((VmChn < 0) || (VmChn > MUXER_MAX_CHN_NUM))
+    return -RK_ERR_MUXER_INVALID_CHNID;
+
+  if (!pstAttr)
+    return -RK_ERR_MUXER_ILLEGAL_PARAM;
+
+  std::string MuxerParamStr = "";
+  PARAM_STRING_APPEND(MuxerParamStr, KEY_NAME, "muxer_flow");
+  PARAM_STRING_APPEND(MuxerParamStr, KEY_ENABLE_STREAMING, "false");
+  if (pstAttr->enMode == MUXER_MODE_SINGLE) {
+    RKMEDIA_LOGD("[%s]: muxer mode: single!\n", __func__);
+    PARAM_STRING_APPEND(MuxerParamStr, KEY_PATH, pstAttr->pcOutputFile);
+  } else if (pstAttr->enMode == MUXER_MODE_AUTOSPLIT) {
+    RKMEDIA_LOGD("[%s]: muxer mode: auto split!\n", __func__);
+    /**********************************************************
+     * SPLIT TYPE: TIME/SIZE
+     * ********************************************************/
+    if (pstAttr->stSplitAttr.enSplitType == MUXER_SPLIT_TYPE_TIME) {
+      RKMEDIA_LOGD("[%s]: auto split with [time] type.\n", __func__);
+      PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_FILE_DURATION,
+                             pstAttr->stSplitAttr.u32TimeLenSec);
+    } else if (pstAttr->stSplitAttr.enSplitType == MUXER_SPLIT_TYPE_SIZE) {
+      RKMEDIA_LOGE("[%s]: auto split with [size] type: not support yet!\n",
+                   __func__);
+      return -RK_ERR_MUXER_ILLEGAL_PARAM;
+    } else {
+      RKMEDIA_LOGE("[%s]: invalid auto split type(%d)!\n", __func__,
+                   pstAttr->stSplitAttr.enSplitType);
+      return -RK_ERR_MUXER_ILLEGAL_PARAM;
+    }
+    /**********************************************************
+     * SPLIT NAME TYPE: AUTO/CALLBACK
+     * ********************************************************/
+    if (pstAttr->stSplitAttr.enSplitNameType == MUXER_SPLIT_NAME_TYPE_AUTO) {
+      RKMEDIA_LOGD("[%s]: auto split with [name auto] type.\n", __func__);
+      PARAM_STRING_APPEND(MuxerParamStr, KEY_PATH,
+                          pstAttr->stSplitAttr.stNameAutoAttr.pcBaseDir);
+      PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_FILE_INDEX,
+                             pstAttr->stSplitAttr.stNameAutoAttr.u16StartIdx);
+      if (pstAttr->stSplitAttr.stNameAutoAttr.bTimeStampEnable)
+        PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_FILE_TIME, 1);
+      if (pstAttr->stSplitAttr.stNameAutoAttr.pcPrefix)
+        PARAM_STRING_APPEND(MuxerParamStr, KEY_FILE_PREFIX,
+                            pstAttr->stSplitAttr.stNameAutoAttr.pcPrefix);
+    } else if (pstAttr->stSplitAttr.enSplitNameType ==
+               MUXER_SPLIT_NAME_TYPE_CALLBACK) {
+      // KEY_PATH no use for this mode. but must exist.
+      PARAM_STRING_APPEND(MuxerParamStr, KEY_PATH, "/tmp/");
+      // Callbakc func will set by flow->Control()
+    } else {
+      RKMEDIA_LOGE("[%s]: AutoSplit: not support name type:%d\n", __func__,
+                   pstAttr->stSplitAttr.enSplitNameType);
+      return -RK_ERR_MUXER_ILLEGAL_PARAM;
+    }
+  } else {
+    RKMEDIA_LOGE("[%s]: not support mode:%d\n", __func__, pstAttr->enMode);
+    return -RK_ERR_MUXER_ILLEGAL_PARAM;
+  }
+
+  switch (pstAttr->enType) {
+  case MUXER_TYPE_MP4:
+    PARAM_STRING_APPEND(MuxerParamStr, KEY_OUTPUTDATATYPE, "mp4");
+    break;
+  case MUXER_TYPE_MPEGTS:
+    PARAM_STRING_APPEND(MuxerParamStr, KEY_OUTPUTDATATYPE, "mpegts");
+    break;
+  default:
+    RKMEDIA_LOGE("[%s]: not support type:%d\n", __func__, pstAttr->enType);
+    return -RK_ERR_MUXER_ILLEGAL_PARAM;
+  }
+
+  // VideoParam check: ToDo....
+  // AudioParam check: ToDo....
+
+  std::string VideoParamStr = "";
+  PARAM_STRING_APPEND(
+      VideoParamStr, KEY_INPUTDATATYPE,
+      ImageTypeToString(pstAttr->stVideoStreamParam.enImageType));
+  PARAM_STRING_APPEND_TO(VideoParamStr, KEY_BUFFER_WIDTH,
+                         pstAttr->stVideoStreamParam.u32Width);
+  PARAM_STRING_APPEND_TO(VideoParamStr, KEY_BUFFER_HEIGHT,
+                         pstAttr->stVideoStreamParam.u32Height);
+  PARAM_STRING_APPEND_TO(VideoParamStr, KEY_BUFFER_VIR_WIDTH,
+                         pstAttr->stVideoStreamParam.u32Width);
+  PARAM_STRING_APPEND_TO(VideoParamStr, KEY_BUFFER_VIR_HEIGHT,
+                         pstAttr->stVideoStreamParam.u32Height);
+
+  std::stringstream FpsStrStream;
+  std::string FpsStr;
+  FpsStrStream << pstAttr->stVideoStreamParam.u16Fps;
+  FpsStrStream << "/";
+  FpsStrStream << 1;
+  FpsStrStream >> FpsStr;
+  PARAM_STRING_APPEND(VideoParamStr, KEY_FPS, FpsStr);
+  PARAM_STRING_APPEND(VideoParamStr, KEY_FPS_IN,
+                      "1/1"); // no use for muxer, but must exist.
+  PARAM_STRING_APPEND_TO(VideoParamStr, KEY_COMPRESS_BITRATE,
+                         pstAttr->stVideoStreamParam.u32BitRate);
+  PARAM_STRING_APPEND_TO(VideoParamStr, KEY_LEVEL,
+                         pstAttr->stVideoStreamParam.u16Level);
+  PARAM_STRING_APPEND_TO(VideoParamStr, KEY_PROFILE,
+                         pstAttr->stVideoStreamParam.u16Profile);
+  PARAM_STRING_APPEND(VideoParamStr, KEY_OUTPUTDATATYPE,
+                      CodecToString(pstAttr->stVideoStreamParam.enCodecType));
+
+  std::string AudioParamStr = "";
+  if (pstAttr->stAudioStreamParam.u32Channels &&
+      pstAttr->stAudioStreamParam.u32SampleRate) {
+    PARAM_STRING_APPEND(
+        AudioParamStr, KEY_INPUTDATATYPE,
+        SampleFormatToString(pstAttr->stAudioStreamParam.enSampFmt));
+    PARAM_STRING_APPEND_TO(AudioParamStr, KEY_CHANNELS,
+                           pstAttr->stAudioStreamParam.u32Channels);
+    PARAM_STRING_APPEND_TO(AudioParamStr, KEY_SAMPLE_RATE,
+                           pstAttr->stAudioStreamParam.u32SampleRate);
+    PARAM_STRING_APPEND_TO(AudioParamStr, KEY_FRAMES,
+                           pstAttr->stAudioStreamParam.u32NbSamples);
+    PARAM_STRING_APPEND_TO(AudioParamStr, KEY_COMPRESS_BITRATE,
+                           0); // no use, but must exist.
+    PARAM_STRING_APPEND(AudioParamStr, KEY_FLOAT_QUALITY,
+                        "1.0"); // no use, but must exist.
+    PARAM_STRING_APPEND(AudioParamStr, KEY_OUTPUTDATATYPE,
+                        CodecToString(pstAttr->stAudioStreamParam.enCodecType));
+  }
+
+  g_muxer_mtx.lock();
+  if (g_muxer_chns[VmChn].status != CHN_STATUS_CLOSED) {
+    g_muxer_mtx.unlock();
+    return -RK_ERR_MUXER_EXIST;
+  }
+
+  std::string FlowParamStr =
+      easymedia::JoinFlowParam(MuxerParamStr, 2, VideoParamStr, AudioParamStr);
+  RKMEDIA_LOGD("MUXER Flow: %s\n", FlowParamStr.c_str());
+  auto MuxerFlow = easymedia::REFLECTOR(Flow)::Create<easymedia::Flow>(
+      "muxer_flow", FlowParamStr.c_str());
+  if (!MuxerFlow) {
+    RKMEDIA_LOGE("[%s]: Create flow failed! params:%s\n", __func__,
+                 FlowParamStr.c_str());
+    g_muxer_chns[VmChn].status = CHN_STATUS_CLOSED;
+    g_muxer_mtx.unlock();
+    return -RK_ERR_MUXER_ILLEGAL_PARAM;
+  }
+
+  if (pstAttr->stSplitAttr.enSplitNameType == MUXER_SPLIT_NAME_TYPE_CALLBACK) {
+    RKMEDIA_LOGD(
+        "[%s]: auto split with [name callback] type. cb:%p, handle:%p\n",
+        __func__, pstAttr->stSplitAttr.stNameCallBackAttr.pcbRequestFileNames,
+        pstAttr->stSplitAttr.stNameCallBackAttr.pCallBackHandle);
+    if (MuxerFlow->Control(
+            easymedia::S_MUXER_FILE_NAME_CB,
+            pstAttr->stSplitAttr.stNameCallBackAttr.pcbRequestFileNames,
+            pstAttr->stSplitAttr.stNameCallBackAttr.pCallBackHandle)) {
+      RKMEDIA_LOGE("[%s]: set name callback failed!\n", __func__);
+      MuxerFlow.reset();
+      g_muxer_chns[VmChn].status = CHN_STATUS_CLOSED;
+      g_muxer_mtx.unlock();
+      return -RK_ERR_MUXER_ILLEGAL_PARAM;
+    }
+  }
+
+  g_muxer_chns[VmChn].rkmedia_flow = MuxerFlow;
+  RkmediaChnInitBuffer(&g_muxer_chns[VmChn]);
+  g_muxer_chns[VmChn].status = CHN_STATUS_OPEN;
+  g_muxer_mtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_MUXER_DisableChn(MUXER_CHN VmChn) {
+  if ((VmChn < 0) || (VmChn > MUXER_MAX_CHN_NUM))
+    return -RK_ERR_MUXER_INVALID_CHNID;
+
+  g_muxer_mtx.lock();
+  if (g_muxer_chns[VmChn].status == CHN_STATUS_BIND) {
+    g_muxer_mtx.unlock();
+    return -RK_ERR_MUXER_BUSY;
+  }
+
+  g_muxer_chns[VmChn].rkmedia_flow.reset();
+  RkmediaChnClearBuffer(&g_muxer_chns[VmChn]);
+  g_muxer_chns[VmChn].status = CHN_STATUS_CLOSED;
+  g_muxer_mtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_MUXER_Bind(const MPP_CHN_S *pstSrcChn,
+                         const MUXER_CHN_S *pstDestChn) {
+  std::shared_ptr<easymedia::Flow> src;
+  std::shared_ptr<easymedia::Flow> sink;
+  RkmediaChannel *src_chn = NULL;
+  RkmediaChannel *dst_chn = NULL;
+  std::mutex *src_mutex = NULL;
+  std::mutex *dst_mutex = NULL;
+  RK_S32 src_out_idx = 0;
+  RK_S32 dst_in_idx = 0;
+
+  if (!pstSrcChn || !pstDestChn)
+    return -RK_ERR_MUXER_ILLEGAL_PARAM;
+
+  RKMEDIA_LOGI("%s: Bind Mode[%s]:Chn[%d] to Mode[%s]:Chn[%d]...\n", __func__,
+               ModIdToString(pstSrcChn->enModId), pstSrcChn->s32ChnId,
+               ModIdToString(pstDestChn->enModId), pstDestChn->s32ChnId);
+
+  switch (pstSrcChn->enModId) {
+  case RK_ID_VENC:
+    src = g_venc_chns[pstSrcChn->s32ChnId].rkmedia_flow;
+    src_chn = &g_venc_chns[pstSrcChn->s32ChnId];
+    src_mutex = &g_venc_mtx;
+    break;
+  case RK_ID_AENC:
+    src = g_aenc_chns[pstSrcChn->s32ChnId].rkmedia_flow;
+    src_chn = &g_aenc_chns[pstSrcChn->s32ChnId];
+    src_mutex = &g_vi_mtx;
+    break;
+  default:
+    return -RK_ERR_MUXER_NOTSUPPORT;
+  }
+
+  if (!src_chn || (src_chn->status < CHN_STATUS_OPEN) || !src) {
+    RKMEDIA_LOGE("%s Src Mode[%s]:Chn[%d] is not ready!\n", __func__,
+                 ModIdToString(pstSrcChn->enModId), pstSrcChn->s32ChnId);
+    return -RK_ERR_MUXER_NOTREADY;
+  }
+
+  sink = g_muxer_chns[pstDestChn->s32ChnId].rkmedia_flow;
+  dst_chn = &g_muxer_chns[pstDestChn->s32ChnId];
+  dst_mutex = &g_muxer_mtx;
+
+  if ((!dst_chn || (dst_chn->status < CHN_STATUS_OPEN) || !sink)) {
+    RKMEDIA_LOGE("%s Dst Mode[%s]:Chn[%d] is not ready!\n", __func__,
+                 ModIdToString(pstDestChn->enModId), pstDestChn->s32ChnId);
+    return -RK_ERR_MUXER_NOTREADY;
+  }
+
+  switch (pstDestChn->enChnType) {
+  case MUXER_CHN_TYPE_VIDEO:
+    dst_in_idx = 0;
+    break;
+  case MUXER_CHN_TYPE_AUDIO:
+    dst_in_idx = 1;
+    break;
+  default:
+    RKMEDIA_LOGE("[%s]: not support chn type:%d\n", __func__,
+                 pstDestChn->enChnType);
+    return -RK_ERR_MUXER_ILLEGAL_PARAM;
+  }
+
+  src_mutex->lock();
+  // Rkmedia flow bind
+  if (!src->AddDownFlow(sink, src_out_idx, dst_in_idx)) {
+    src_mutex->unlock();
+    RKMEDIA_LOGE(
+        "%s Mode[%s]:Chn[%d]:Out[%d] -> Mode[%s]:Chn[%d]:In[%d] failed!\n",
+        __func__, ModIdToString(pstSrcChn->enModId), pstSrcChn->s32ChnId,
+        src_out_idx, ModIdToString(pstDestChn->enModId), pstDestChn->s32ChnId,
+        dst_in_idx);
+    return -RK_ERR_MUXER_NOTREADY;
+  }
+
+  if ((src_chn->rkmedia_out_cb_status == CHN_OUT_CB_INIT) ||
+      (src_chn->rkmedia_out_cb_status == CHN_OUT_CB_CLOSE)) {
+    RKMEDIA_LOGD("%s: disable rkmedia flow output callback!\n", __func__);
+    src_chn->rkmedia_out_cb_status = CHN_OUT_CB_CLOSE;
+    src->SetOutputCallBack(NULL, NULL);
+    RkmediaChnClearBuffer(src_chn);
+  }
+
+  // change status frome OPEN to BIND.
+  src_chn->status = CHN_STATUS_BIND;
+  src_chn->bind_ref_nxt++;
+  src_mutex->unlock();
+
+  dst_mutex->lock();
+  dst_chn->status = CHN_STATUS_BIND;
+  dst_chn->bind_ref_pre++;
+  dst_mutex->unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_MUXER_UnBind(const MPP_CHN_S *pstSrcChn,
+                           const MUXER_CHN_S *pstDestChn) {
+  std::shared_ptr<easymedia::Flow> src;
+  std::shared_ptr<easymedia::Flow> sink;
+  RkmediaChannel *src_chn = NULL;
+  RkmediaChannel *dst_chn = NULL;
+  std::mutex *src_mutex = NULL;
+  std::mutex *dst_mutex = NULL;
+
+  if (!pstSrcChn || !pstDestChn)
+    return -RK_ERR_MUXER_ILLEGAL_PARAM;
+
+  RKMEDIA_LOGI("%s: Bind Mode[%s]:Chn[%d] to Mode[%s]:Chn[%d]...\n", __func__,
+               ModIdToString(pstSrcChn->enModId), pstSrcChn->s32ChnId,
+               ModIdToString(pstDestChn->enModId), pstDestChn->s32ChnId);
+
+  switch (pstSrcChn->enModId) {
+  case RK_ID_VENC:
+    src = g_venc_chns[pstSrcChn->s32ChnId].rkmedia_flow;
+    src_chn = &g_venc_chns[pstSrcChn->s32ChnId];
+    src_mutex = &g_venc_mtx;
+    break;
+  case RK_ID_AENC:
+    src = g_aenc_chns[pstSrcChn->s32ChnId].rkmedia_flow;
+    src_chn = &g_aenc_chns[pstSrcChn->s32ChnId];
+    src_mutex = &g_vi_mtx;
+    break;
+  default:
+    return -RK_ERR_MUXER_NOTSUPPORT;
+  }
+
+  if (!src_chn || (src_chn->status < CHN_STATUS_OPEN) || !src) {
+    RKMEDIA_LOGE("%s Src Mode[%s]:Chn[%d] is not ready!\n", __func__,
+                 ModIdToString(pstSrcChn->enModId), pstSrcChn->s32ChnId);
+    return -RK_ERR_MUXER_NOTREADY;
+  }
+
+  sink = g_muxer_chns[pstDestChn->s32ChnId].rkmedia_flow;
+  dst_chn = &g_muxer_chns[pstDestChn->s32ChnId];
+  dst_mutex = &g_muxer_mtx;
+
+  if ((!dst_chn || (dst_chn->status < CHN_STATUS_OPEN) || !sink)) {
+    RKMEDIA_LOGE("%s Dst Mode[%s]:Chn[%d] is not ready!\n", __func__,
+                 ModIdToString(pstDestChn->enModId), pstDestChn->s32ChnId);
+    return -RK_ERR_MUXER_NOTREADY;
+  }
+
+  src_mutex->lock();
+  // Rkmedia flow unbind
+  src->RemoveDownFlow(sink);
+  src_chn->bind_ref_nxt--;
+  // change status frome BIND to OPEN.
+  if ((src_chn->bind_ref_nxt <= 0) && (src_chn->bind_ref_pre <= 0)) {
+    src_chn->status = CHN_STATUS_OPEN;
+    src_chn->bind_ref_pre = 0;
+    src_chn->bind_ref_nxt = 0;
+  }
+  src_mutex->unlock();
+
+  dst_mutex->lock();
+  dst_chn->bind_ref_pre--;
+  // change status frome BIND to OPEN.
+  if ((dst_chn->bind_ref_nxt <= 0) && (dst_chn->bind_ref_pre <= 0)) {
+    dst_chn->status = CHN_STATUS_OPEN;
+    dst_chn->bind_ref_pre = 0;
+    dst_chn->bind_ref_nxt = 0;
+  }
+  dst_mutex->unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_MUXER_StreamStart(MUXER_CHN VmChn) {
+  if ((VmChn < 0) || (VmChn > MUXER_MAX_CHN_NUM))
+    return -RK_ERR_MUXER_INVALID_CHNID;
+
+  g_muxer_mtx.lock();
+  if (g_muxer_chns[VmChn].status < CHN_STATUS_OPEN) {
+    g_muxer_mtx.unlock();
+    return -RK_ERR_MUXER_NOTREADY;
+  }
+
+  if (!g_muxer_chns[VmChn].rkmedia_flow) {
+    g_muxer_mtx.unlock();
+    return -RK_ERR_MUXER_BUSY;
+  }
+
+  int ret =
+      g_muxer_chns[VmChn].rkmedia_flow->Control(easymedia::S_START_SRTEAM, 1);
+  g_muxer_mtx.unlock();
+
+  return (ret == 0) ? RK_ERR_SYS_OK : RK_ERR_MUXER_ILLEGAL_PARAM;
+}
+
+RK_S32 RK_MPI_MUXER_StreamStop(MUXER_CHN VmChn) {
+  if ((VmChn < 0) || (VmChn > MUXER_MAX_CHN_NUM))
+    return -RK_ERR_MUXER_INVALID_CHNID;
+
+  g_muxer_mtx.lock();
+  if (g_muxer_chns[VmChn].status < CHN_STATUS_OPEN) {
+    g_muxer_mtx.unlock();
+    return -RK_ERR_MUXER_NOTREADY;
+  }
+
+  if (!g_muxer_chns[VmChn].rkmedia_flow) {
+    g_muxer_mtx.unlock();
+    return -RK_ERR_MUXER_BUSY;
+  }
+
+  int ret =
+      g_muxer_chns[VmChn].rkmedia_flow->Control(easymedia::S_START_SRTEAM, 0);
+  g_muxer_mtx.unlock();
+
+  return (ret == 0) ? RK_ERR_SYS_OK : RK_ERR_MUXER_ILLEGAL_PARAM;
 }

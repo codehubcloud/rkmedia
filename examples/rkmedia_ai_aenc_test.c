@@ -18,7 +18,7 @@
 typedef struct AudioParams_ {
   RK_U32 u32SampleRate;
   RK_U32 u32ChnCnt;
-  Sample_Format_E enSampleFmt;
+  SAMPLE_FORMAT_E enSampleFmt;
   const RK_CHAR *pOutPath;
 } AudioParams;
 
@@ -125,7 +125,7 @@ int main(int argc, char *argv[]) {
   RK_U32 u32BitRate = 64000; // 64kbps
   RK_U32 u32ChnCnt = 2;
   RK_U32 u32FrameCnt = 1024; // always 1024 for aac
-  Sample_Format_E enSampleFmt = RK_SAMPLE_FMT_FLTP;
+  SAMPLE_FORMAT_E enSampleFmt = RK_SAMPLE_FMT_FLTP;
   // default:CARD=rockchiprk809co
   RK_CHAR *pDeviceName = "default";
   RK_CHAR *pOutPath = "/tmp/aenc.adts";

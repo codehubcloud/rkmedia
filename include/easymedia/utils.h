@@ -153,7 +153,7 @@ namespace easymedia {
 #define CHECK_EMPTY_SETERRNO_RETURN(v_type, v, map, k, seterrno, ret)          \
   v_type v = map[k];                                                           \
   if (v.empty()) {                                                             \
-    RKMEDIA_LOGI("miss %s\n", k);                                              \
+    RKMEDIA_LOGE("%s: miss %s\n", __func__, k);                                \
     seterrno;                                                                  \
     return ret;                                                                \
   }

@@ -50,6 +50,23 @@ typedef struct {
 } OcclusionDetectEvent;
 
 typedef enum {
+  MUX_EVENT_STREAM_START = 0,
+  MUX_EVENT_STREAM_STOP,
+  MUX_EVENT_FILE_BEGIN,
+  MUX_EVENT_FILE_END,
+  MUX_EVENT_MANUAL_SPLIT_END,
+  MUX_EVENT_ERR_CREATE_FILE_FAIL,
+  MUX_EVENT_ERR_WRITE_FILE_FAIL,
+  MUX_EVENT_BUTT
+} MuxerEventType;
+
+typedef struct {
+  MuxerEventType type;
+  char file_name[256];
+  int value; // "duration" or "error code".
+} MuxerEvent;
+
+typedef enum {
   MESSAGE_TYPE_FIFO = 0,
   MESSAGE_TYPE_LIFO,
   MESSAGE_TYPE_UNIQUE

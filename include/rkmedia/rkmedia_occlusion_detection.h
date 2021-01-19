@@ -13,6 +13,14 @@ extern "C" {
 
 #define ALGO_OD_ROI_RET_MAX 10
 
+typedef struct rkOD_EVENT_S {
+  RK_U16 u16Cnt;
+  RK_U32 u32Width;
+  RK_U32 u32Height;
+  RECT_S stRects[ALGO_OD_ROI_RET_MAX];
+  RK_U16 u16Occlusion[ALGO_OD_ROI_RET_MAX];
+} OD_EVENT_S;
+
 /* the attribute of the Occlusion Detection algorithm */
 typedef struct rkALGO_OD_ATTR_S {
   IMAGE_TYPE_E enImageType; // the type of input image

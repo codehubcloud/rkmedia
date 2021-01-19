@@ -426,6 +426,17 @@ target_include_directories(rkmedia_vo_display_test PRIVATE ${CMAKE_SOURCE_DIR}/i
 install(TARGETS rkmedia_vo_display_test RUNTIME DESTINATION "bin")
 endif() #if(DRM_DISPLAY)
 
+############################################################
+# MUXER Module tests
+############################################################
+#--------------------------
+# rkmedia_muxer_test
+#--------------------------
+add_executable(rkmedia_muxer_test rkmedia_muxer_test.c ${COMMON_SRC})
+add_dependencies(rkmedia_muxer_test easymedia)
+target_link_libraries(rkmedia_muxer_test easymedia)
+target_include_directories(rkmedia_muxer_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+install(TARGETS rkmedia_muxer_test RUNTIME DESTINATION "bin")
 
 ############################################################
 # STRESS TEST

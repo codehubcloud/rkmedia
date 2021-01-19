@@ -135,7 +135,7 @@ std::string CodecToString(CODEC_TYPE_E type) {
   }
 }
 
-std::string SampleFormatToString(Sample_Format_E type) {
+std::string SampleFormatToString(SAMPLE_FORMAT_E type) {
   switch (type) {
   case RK_SAMPLE_FMT_U8:
     return AUDIO_PCM_U8;

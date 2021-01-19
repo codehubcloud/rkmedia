@@ -78,20 +78,20 @@ bool ParseMediaConfigFromMap(std::map<std::string, std::string> &params,
                              MediaConfig &mc) {
   std::string value = params[KEY_OUTPUTDATATYPE];
   if (value.empty()) {
-    RKMEDIA_LOGI("miss %s\n", KEY_OUTPUTDATATYPE);
+    RKMEDIA_LOGE("%s: miss %s\n", __func__, KEY_OUTPUTDATATYPE);
     return false;
   }
   bool image_in = string_start_withs(value, IMAGE_PREFIX);
   bool video_in = string_start_withs(value, VIDEO_PREFIX);
   bool audio_in = string_start_withs(value, AUDIO_PREFIX);
   if (!image_in && !video_in && !audio_in) {
-    RKMEDIA_LOGI("unsupport outtype %s\n", value.c_str());
+    RKMEDIA_LOGE("%s: unsupport outtype %s\n", __func__, value.c_str());
     return false;
   }
   ImageInfo info;
   CodecType codec_type = StringToCodecType(value.c_str());
   if (codec_type == CODEC_TYPE_NONE) {
-    RKMEDIA_LOGE("unsupport outtype %s\n", value.c_str());
+    RKMEDIA_LOGE("%s: unsupport outtype %s\n", __func__, value.c_str());
     return false;
   }
 
@@ -176,7 +176,7 @@ std::vector<EncROIRegion> StringToRoiRegions(const std::string &str_regions) {
       break;
     const char *end = strstr(start, ")");
     if (!end) {
-      RKMEDIA_LOGE("RoiRegions string is invalid! end error! Value:%s\n",
+      RKMEDIA_LOGE("RoiRegions string is invalid! Value:%s\n",
                    str_regions.c_str());
       break;
     }
@@ -283,7 +283,7 @@ std::string to_param_string(const MediaConfig &mc,
   bool video_in = string_start_withs(out_type, VIDEO_PREFIX);
   bool audio_in = string_start_withs(out_type, AUDIO_PREFIX);
   if (!image_in && !video_in && !audio_in) {
-    RKMEDIA_LOGI("unsupport outtype %s\n", out_type.c_str());
+    RKMEDIA_LOGE("unsupport outtype %s\n", out_type.c_str());
     return ret;
   }
 
@@ -351,7 +351,7 @@ std::string get_video_encoder_config_string(const ImageInfo &info,
     vid_cfg.frame_rate = vid_cfg.frame_in_rate = cfg.fps;
   else {
     vid_cfg.frame_rate = vid_cfg.frame_in_rate = 30;
-    RKMEDIA_LOGI("INFO: VideoEnc: frame rate use defalut value:30\n");
+    RKMEDIA_LOGI("%s: frame rate use defalut value:30\n", __func__);
   }
 
   vid_cfg.gop_size = cfg.gop;
@@ -370,8 +370,8 @@ std::string get_video_encoder_config_string(const ImageInfo &info,
       vid_cfg.bit_rate_max = wh_product * vid_cfg.frame_rate * num / den / 15;
     else
       vid_cfg.bit_rate_max = wh_product * vid_cfg.frame_rate * num / den / 8;
-    RKMEDIA_LOGI("INFO: VideoEnc: maxbps use defalut value:%d\n",
-                 vid_cfg.bit_rate);
+    RKMEDIA_LOGI("%s: maxbps use defalut value:%d\n", __func__,
+                 vid_cfg.bit_rate_max);
   }
 
   vid_cfg.rc_quality = cfg.rc_quality;

@@ -15,6 +15,7 @@ extern "C" {
 #include "rkmedia_common.h"
 #include "rkmedia_event.h"
 #include "rkmedia_move_detection.h"
+#include "rkmedia_muxer.h"
 #include "rkmedia_occlusion_detection.h"
 #include "rkmedia_rga.h"
 #include "rkmedia_vdec.h"
@@ -50,6 +51,7 @@ typedef RK_S32 RGA_CHN;
 typedef RK_S32 VO_CHN;
 typedef RK_S32 VMIX_DEV;
 typedef RK_S32 VMIX_CHN;
+typedef RK_S32 MUXER_CHN;
 
 typedef struct rkMPP_CHN_S {
   MOD_ID_E enModId;
@@ -69,7 +71,7 @@ _CAPI RK_S32 RK_MPI_SYS_UnBind(const MPP_CHN_S *pstSrcChn,
 
 _CAPI RK_S32 RK_MPI_SYS_RegisterOutCb(const MPP_CHN_S *pstChn, OutCbFunc cb);
 _CAPI RK_S32 RK_MPI_SYS_RegisterEventCb(const MPP_CHN_S *pstChn,
-                                        EventCbFunc cb);
+                                        RK_VOID *pHandle, EventCbFunc cb);
 
 _CAPI RK_S32 RK_MPI_SYS_SendMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID,
                                         MEDIA_BUFFER buffer);
@@ -261,6 +263,18 @@ _CAPI RK_S32 RK_MPI_VMIX_EnableChn(VMIX_DEV VmDev, VMIX_CHN VmChn);
 _CAPI RK_S32 RK_MPI_VMIX_DisableChn(VMIX_DEV VmDev, VMIX_CHN VmChn);
 _CAPI RK_S32 RK_MPI_VMIX_SetLineInfo(VMIX_DEV VmDev, VMIX_CHN VmChn,
                                      VMIX_LINE_INFO_S VmLine);
+
+/********************************************************************
+ * MUXER api
+ ********************************************************************/
+_CAPI RK_S32 RK_MPI_MUXER_EnableChn(MUXER_CHN VmChn, MUXER_CHN_ATTR_S *pstAttr);
+_CAPI RK_S32 RK_MPI_MUXER_DisableChn(MUXER_CHN VmChn);
+_CAPI RK_S32 RK_MPI_MUXER_Bind(const MPP_CHN_S *pstSrcChn,
+                               const MUXER_CHN_S *pstDestChn);
+_CAPI RK_S32 RK_MPI_MUXER_UnBind(const MPP_CHN_S *pstSrcChn,
+                                 const MUXER_CHN_S *pstDestChn);
+_CAPI RK_S32 RK_MPI_MUXER_StreamStart(MUXER_CHN VmChn);
+_CAPI RK_S32 RK_MPI_MUXER_StreamStop(MUXER_CHN VmChn);
 
 #ifdef __cplusplus
 }

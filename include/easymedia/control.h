@@ -23,13 +23,21 @@ typedef struct {
   void *arg;
 } SubRequest;
 
-typedef struct { bool enable; } NNinputArg;
+typedef struct {
+  bool enable;
+} NNinputArg;
 
-typedef struct { bool enable; } FaceDetectArg;
+typedef struct {
+  bool enable;
+} FaceDetectArg;
 
-typedef struct { bool enable; } FaceCaptureArg;
+typedef struct {
+  bool enable;
+} FaceCaptureArg;
 
-typedef struct { bool enable; } DrawFilterArg;
+typedef struct {
+  bool enable;
+} DrawFilterArg;
 
 typedef struct {
   bool enable;
@@ -147,6 +155,7 @@ enum {
   S_MUXER_FILE_DURATION,
   S_MUXER_FILE_PATH,
   S_MUXER_FILE_PREFIX,
+  S_MUXER_FILE_NAME_CB,
 
   /*********************************
    *  OcclusionDetection Ctrls define

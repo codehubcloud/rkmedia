@@ -54,7 +54,7 @@ static int muxer_buffer_callback(void *handler, uint8_t *buf, int buf_size) {
 MuxerFlow::MuxerFlow(const char *param)
     : video_recorder(nullptr), video_in(false), audio_in(false),
       file_duration(-1), file_index(-1), last_ts(0), file_time_en(false),
-      enable_streaming(true) {
+      enable_streaming(true), file_name_cb(nullptr), file_name_handle(nullptr) {
   std::list<std::string> separate_list;
   std::map<std::string, std::string> params;
 
@@ -65,7 +65,7 @@ MuxerFlow::MuxerFlow(const char *param)
 
   std::string &muxer_name = params[KEY_NAME];
   if (muxer_name.empty()) {
-    RKMEDIA_LOGI("missing muxer name\n");
+    RKMEDIA_LOGE("%s: missing muxer name\n", __func__);
     SetError(-EINVAL);
     return;
   }
@@ -179,10 +179,10 @@ std::shared_ptr<VideoRecorder> MuxerFlow::NewRecorder(const char *path) {
                       ffmpeg_avdictionary);
 
   if (is_use_customio) {
-    vrecorder = std::make_shared<VideoRecorder>(param.c_str(), this);
+    vrecorder = std::make_shared<VideoRecorder>(param.c_str(), this, path, 1);
     RKMEDIA_LOGI("use customio, output foramt is %s.\n", output_format.c_str());
   } else {
-    vrecorder = std::make_shared<VideoRecorder>(param.c_str(), nullptr);
+    vrecorder = std::make_shared<VideoRecorder>(param.c_str(), this, path, 0);
   }
 
   if (!vrecorder) {
@@ -197,6 +197,18 @@ std::shared_ptr<VideoRecorder> MuxerFlow::NewRecorder(const char *path) {
 
 std::string MuxerFlow::GenFilePath() {
   std::ostringstream ostr;
+
+  if (file_name_cb) {
+    char new_name[256] = {0};
+    char *new_name_ptr = new_name;
+    int ret = (*file_name_cb)(file_name_handle, 1, &new_name_ptr);
+    if (!ret) {
+      // callback sucess!
+      return std::string(new_name);
+    } else {
+      RKMEDIA_LOGE("%s: file name callback error!\n", __func__);
+    }
+  }
 
   // if user special a file path then use it.
   if (!file_path.empty() && file_prefix.empty()) {
@@ -268,6 +280,12 @@ int MuxerFlow::Control(unsigned long int request, ...) {
     if (!prefix.empty())
       file_prefix = prefix;
   } break;
+  case S_MUXER_FILE_NAME_CB: {
+    file_name_cb = va_arg(vl, GET_FILE_NAMES_CB);
+    file_name_handle = va_arg(vl, void *);
+    RKMEDIA_LOGI("Muxer:: file_name_cb is %p, file_name_handle is %p\n",
+                 file_name_cb, file_name_handle);
+  } break;
   default:
     ret = -1;
     break;
@@ -277,9 +295,25 @@ int MuxerFlow::Control(unsigned long int request, ...) {
   return ret;
 }
 
-void MuxerFlow::StartStream() { enable_streaming = true; }
+void MuxerFlow::StartStream() {
+  enable_streaming = true;
+  if (event_callback_) {
+    MuxerEvent muxer_event;
+    memset(&muxer_event, 0, sizeof(MuxerEvent));
+    muxer_event.type = MUX_EVENT_STREAM_START;
+    event_callback_(event_handler2_, (void *)&muxer_event);
+  }
+}
 
-void MuxerFlow::StopStream() { enable_streaming = false; }
+void MuxerFlow::StopStream() {
+  enable_streaming = false;
+  if (event_callback_) {
+    MuxerEvent muxer_event;
+    memset(&muxer_event, 0, sizeof(MuxerEvent));
+    muxer_event.type = MUX_EVENT_STREAM_STOP;
+    event_callback_(event_handler2_, (void *)&muxer_event);
+  }
+}
 
 bool save_buffer(Flow *f, MediaBufferVector &input_vector) {
   MuxerFlow *flow = static_cast<MuxerFlow *>(f);
@@ -394,16 +428,20 @@ DEFINE_FLOW_FACTORY(MuxerFlow, Flow)
 const char *FACTORY(MuxerFlow)::ExpectedInputDataType() { return nullptr; }
 const char *FACTORY(MuxerFlow)::OutPutDataType() { return ""; }
 
-VideoRecorder::VideoRecorder(const char *param, Flow *f)
-    : vid_stream_id(-1), aud_stream_id(-1), muxer_flow(f) {
+VideoRecorder::VideoRecorder(const char *param, Flow *f, const char *rpath,
+                             int customio)
+    : vid_stream_id(-1), aud_stream_id(-1), muxer_flow(f), record_path(rpath) {
   muxer =
       easymedia::REFLECTOR(Muxer)::Create<easymedia::Muxer>("ffmpeg", param);
   if (!muxer) {
     RKMEDIA_LOGI("Create muxer ffmpeg failed\n");
     exit(EXIT_FAILURE);
   }
-  if (muxer_flow != nullptr)
+  if (muxer_flow && customio)
     muxer->SetWriteCallback(muxer_flow, &muxer_buffer_callback);
+
+  MuxerFlow *muxer_flow_ptr = static_cast<MuxerFlow *>(muxer_flow);
+  ProcessEvent(MUX_EVENT_FILE_BEGIN, (int)muxer_flow_ptr->file_duration);
 }
 
 VideoRecorder::~VideoRecorder() {
@@ -413,9 +451,27 @@ VideoRecorder::~VideoRecorder() {
     buffer->SetValidSize(0);
     muxer->Write(buffer, vid_stream_id);
   }
+  MuxerFlow *muxer_flow_ptr = static_cast<MuxerFlow *>(muxer_flow);
+  ProcessEvent(MUX_EVENT_FILE_END, (int)muxer_flow_ptr->file_duration);
 
   if (muxer) {
     muxer.reset();
+  }
+}
+
+void VideoRecorder::ProcessEvent(MuxerEventType event_type, int value) {
+  if (muxer_flow) {
+    MuxerEvent muxer_event;
+    memset(&muxer_event, 0, sizeof(MuxerEvent));
+    muxer_event.type = event_type;
+    if (strlen(record_path.c_str())) {
+      memcpy(muxer_event.file_name, record_path.c_str(),
+             strlen(record_path.c_str()));
+      muxer_event.value = value;
+    }
+    if (muxer_flow->event_callback_)
+      muxer_flow->event_callback_(muxer_flow->event_handler2_,
+                                  (void *)&muxer_event);
   }
 }
 
@@ -429,7 +485,8 @@ bool VideoRecorder::Write(MuxerFlow *f, std::shared_ptr<MediaBuffer> buffer) {
   if (flow->video_in && flow->video_extra && vid_stream_id == -1) {
     if (!muxer->NewMuxerStream(flow->vid_enc_config, flow->video_extra,
                                vid_stream_id)) {
-      RKMEDIA_LOGI("NewMuxerStream failed for video\n");
+      RKMEDIA_LOGE("NewMuxerStream failed for video\n");
+      ProcessEvent(MUX_EVENT_ERR_CREATE_FILE_FAIL, -1);
     } else {
       RKMEDIA_LOGI("Video: create video stream finished!\n");
     }
@@ -437,7 +494,8 @@ bool VideoRecorder::Write(MuxerFlow *f, std::shared_ptr<MediaBuffer> buffer) {
     if (flow->audio_in) {
       if (!muxer->NewMuxerStream(flow->aud_enc_config, nullptr,
                                  aud_stream_id)) {
-        RKMEDIA_LOGI("NewMuxerStream failed for audio\n");
+        RKMEDIA_LOGE("NewMuxerStream failed for audio\n");
+        ProcessEvent(MUX_EVENT_ERR_CREATE_FILE_FAIL, -2);
       } else {
         RKMEDIA_LOGI("Audio: create audio stream finished!\n");
       }
@@ -447,20 +505,23 @@ bool VideoRecorder::Write(MuxerFlow *f, std::shared_ptr<MediaBuffer> buffer) {
     if (!header) {
       RKMEDIA_LOGI("WriteHeader on video stream return nullptr\n");
       ClearStream();
+      ProcessEvent(MUX_EVENT_ERR_WRITE_FILE_FAIL, 0);
       return false;
     }
   }
 
   if (buffer->GetType() == Type::Video && vid_stream_id != -1) {
     if (nullptr == muxer->Write(buffer, vid_stream_id)) {
-      RKMEDIA_LOGI("Write on video stream return nullptr\n");
+      RKMEDIA_LOGE("Write on video stream return nullptr\n");
       ClearStream();
+      ProcessEvent(MUX_EVENT_ERR_WRITE_FILE_FAIL, -1);
       return false;
     }
   } else if (buffer->GetType() == Type::Audio && aud_stream_id != -1) {
     if (nullptr == muxer->Write(buffer, aud_stream_id)) {
-      RKMEDIA_LOGI("Write on audio stream return nullptr\n");
+      RKMEDIA_LOGE("Write on audio stream return nullptr\n");
       ClearStream();
+      ProcessEvent(MUX_EVENT_ERR_WRITE_FILE_FAIL, -2);
       return false;
     }
   }

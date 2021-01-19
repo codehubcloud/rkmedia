@@ -17,7 +17,7 @@ typedef enum rk_AI_LAYOUT_E {
 
 typedef struct rkAI_CHN_ATTR_S {
   RK_CHAR *pcAudioNode;
-  Sample_Format_E enSampleFormat;
+  SAMPLE_FORMAT_E enSampleFormat;
   RK_U32 u32Channels;
   RK_U32 u32SampleRate;
   RK_U32 u32NbSamples;
