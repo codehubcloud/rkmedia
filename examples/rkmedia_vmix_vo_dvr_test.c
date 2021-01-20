@@ -115,14 +115,14 @@ static int dvr_bind(RK_U16 *in, stDvr *dvr, RK_U16 dvr_num, RECT_S *area,
   for (RK_U16 i = 0; i < dvr_num && i < area_num; i++) {
     stDevInfo.stChnInfo[i].stInRect.s32X = 0;
     stDevInfo.stChnInfo[i].stInRect.s32Y = 0;
-    stDevInfo.stChnInfo[i].stInRect.u32Width = dvr[i].input_width;
-    stDevInfo.stChnInfo[i].stInRect.u32Height = dvr[i].input_height;
+    stDevInfo.stChnInfo[i].stInRect.u32Width = dvr[in[i]].input_width;
+    stDevInfo.stChnInfo[i].stInRect.u32Height = dvr[in[i]].input_height;
     stDevInfo.stChnInfo[i].stOutRect.s32X = area[i].s32X;
     stDevInfo.stChnInfo[i].stOutRect.s32Y = area[i].s32Y;
     stDevInfo.stChnInfo[i].stOutRect.u32Width = area[i].u32Width;
     stDevInfo.stChnInfo[i].stOutRect.u32Height = area[i].u32Height;
     printf("#CHN[%d]:IN<0,0,%d,%d> --> Out<%d,%d,%d,%d>\n", i,
-           dvr[i].input_width, dvr[i].input_height, area[i].s32X, area[i].s32Y,
+           dvr[in[i]].input_width, dvr[in[i]].input_height, area[i].s32X, area[i].s32Y,
            area[i].u32Width, area[i].u32Height);
     stDevInfo.u16ChnCnt++;
   }
