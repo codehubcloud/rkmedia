@@ -6166,3 +6166,43 @@ RK_S32 RK_MPI_MUXER_StreamStop(MUXER_CHN VmChn) {
 
   return (ret == 0) ? RK_ERR_SYS_OK : RK_ERR_MUXER_ILLEGAL_PARAM;
 }
+
+RK_S32 RK_MPI_VMIX_ShowChn(VMIX_DEV VmDev, VMIX_CHN VmChn) {
+  if ((VmDev < 0) || (VmDev > VMIX_MAX_DEV_NUM))
+    return -RK_ERR_VMIX_INVALID_DEVID;
+
+  if ((VmChn < 0) || (VmChn > VMIX_MAX_CHN_NUM))
+    return -RK_ERR_VMIX_INVALID_CHNID;
+
+  g_vmix_dev[VmDev].VmMtx.lock();
+  if (g_vmix_dev[VmDev].VmChns[VmChn].status < CHN_STATUS_OPEN) {
+    g_vmix_dev[VmDev].VmMtx.unlock();
+    return -RK_ERR_VMIX_NOTOPEN;
+  }
+
+  g_vmix_dev[VmDev].rkmedia_flow->Control(easymedia::S_RGA_SHOW, &VmChn);
+
+  g_vmix_dev[VmDev].VmMtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_VMIX_HideChn(VMIX_DEV VmDev, VMIX_CHN VmChn) {
+  if ((VmDev < 0) || (VmDev > VMIX_MAX_DEV_NUM))
+    return -RK_ERR_VMIX_INVALID_DEVID;
+
+  if ((VmChn < 0) || (VmChn > VMIX_MAX_CHN_NUM))
+    return -RK_ERR_VMIX_INVALID_CHNID;
+
+  g_vmix_dev[VmDev].VmMtx.lock();
+  if (g_vmix_dev[VmDev].VmChns[VmChn].status < CHN_STATUS_OPEN) {
+    g_vmix_dev[VmDev].VmMtx.unlock();
+    return -RK_ERR_VMIX_NOTOPEN;
+  }
+
+  g_vmix_dev[VmDev].rkmedia_flow->Control(easymedia::S_RGA_HIDE, &VmChn);
+
+  g_vmix_dev[VmDev].VmMtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}

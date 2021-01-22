@@ -174,6 +174,8 @@ enum {
   G_RGA_CFG,
   S_RGA_LINE_INFO,
   G_RGA_LINE_INFO,
+  S_RGA_SHOW,
+  S_RGA_HIDE,
 
 };
 

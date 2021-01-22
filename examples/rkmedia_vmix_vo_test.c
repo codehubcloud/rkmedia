@@ -252,6 +252,10 @@ int main(int argc, char *argv[]) {
   printf("%s initial finish\n", __func__);
   signal(SIGINT, sigterm_handler);
   while (!quit) {
+    /* test hide and show channel */
+    RK_MPI_VMIX_HideChn(0, 0);
+    usleep(500000);
+    RK_MPI_VMIX_ShowChn(0, 0);
     usleep(500000);
   }
 

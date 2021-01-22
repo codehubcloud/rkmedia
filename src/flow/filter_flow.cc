@@ -33,6 +33,13 @@ public:
       void *arg = va_arg(vl, void *);
       va_end(vl);
       switch (request) {
+      case S_RGA_SHOW:
+      case S_RGA_HIDE: {
+        int *chn = (int *)arg;
+        if (*chn == i)
+          ret |= filter->IoCtrl(request, arg);
+        break;
+      }
       case S_RGA_LINE_INFO: {
         ImageBorder *line = (ImageBorder *)arg;
         if (line->priv == i)

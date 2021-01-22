@@ -38,11 +38,12 @@ private:
   std::vector<ImageRect> vec_rect;
   int rotate;
   std::vector<ImageBorder> lines;
+  int hide;
 };
 
 int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
              std::vector<ImageBorder> &lines, ImageRect *src_rect = nullptr,
-             ImageRect *dst_rect = nullptr, int rotate = 0);
+             ImageRect *dst_rect = nullptr, int rotate = 0, int hide = 0);
 
 } // namespace easymedia
 

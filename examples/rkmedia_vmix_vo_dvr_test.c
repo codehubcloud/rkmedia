@@ -373,7 +373,12 @@ int main(int argc, char *argv[]) {
       input[i] = i;
     dvr_bind(input, dvr8, ARRAY_ELEMS(dvr8), area_2x4, ARRAY_ELEMS(area_2x4),
              line_2x4, ARRAY_ELEMS(line_2x4));
-    usleep(5000000);
+    usleep(3000000);
+    /* test hide and show channel */
+    RK_MPI_VMIX_HideChn(0, 0);
+    usleep(1000000);
+    RK_MPI_VMIX_ShowChn(0, 0);
+    usleep(1000000);
     dvr_unbind(input, ARRAY_ELEMS(dvr8), ARRAY_ELEMS(area_2x4));
 
     /* display 4 area */

@@ -37,7 +37,7 @@ static int rga_rect_check(ImageRect *rect, int max_w, int max_h) {
   return 0;
 }
 
-RgaFilter::RgaFilter(const char *param) : rotate(0) {
+RgaFilter::RgaFilter(const char *param) : rotate(0), hide(0) {
   std::map<std::string, std::string> params;
   if (!parse_media_param_map(param, params)) {
     SetError(-EINVAL);
@@ -99,6 +99,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
   ImageRect src_rect;
   ImageRect dst_rect;
   int cur_rotate = 0;
+  int cur_hide = 0;
 
   memset(&src_rect, 0, sizeof(ImageRect));
   memset(&dst_rect, 0, sizeof(ImageRect));
@@ -107,6 +108,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
   dst_rect = vec_rect[1];
   cur_rotate = rotate;
   std::vector<ImageBorder> cur_lines = lines;
+  cur_hide = hide;
   param_mtx.unlock();
 
   if ((!dst_rect.w || !dst_rect.h) && !dst->IsValid()) {
@@ -125,7 +127,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
     }
     assert(dst->IsValid());
   }
-  return rga_blit(src, dst, cur_lines, &src_rect, &dst_rect, cur_rotate);
+  return rga_blit(src, dst, cur_lines, &src_rect, &dst_rect, cur_rotate, cur_hide);
 }
 RgaFilter::~RgaFilter() { RgaFilter::gRkRga.RkRgaDeInit(); }
 static int get_rga_format(PixelFormat f) {
@@ -227,6 +229,16 @@ int RgaFilter::IoCtrl(unsigned long int request, ...) {
     case G_RGA_LINE_INFO:
       /* TODO */
       break;
+    case S_RGA_SHOW:
+      param_mtx.lock();
+      hide = 0;
+      param_mtx.unlock();
+      break;
+    case S_RGA_HIDE:
+      param_mtx.lock();
+      hide = 1;
+      param_mtx.unlock();
+      break;
     default:
       ret = -1;
       RKMEDIA_LOGE("Not support IoCtrl cmd(%ld)\n", request);
@@ -258,7 +270,7 @@ static void dummp_rga_info(rga_info_t info, std::string name) {
 
 int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
              std::vector<ImageBorder> &lines, ImageRect *src_rect,
-             ImageRect *dst_rect, int rotate) {
+             ImageRect *dst_rect, int rotate, int hide) {
   if (!src || !src->IsValid())
     return -EINVAL;
   if (!dst || !dst->IsValid())
@@ -319,7 +331,11 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
   src->BeginCPUAccess(false);
   src->EndCPUAccess(false);
 
-  int ret = RgaFilter::gRkRga.RkRgaBlit(&src_info, &dst_info, NULL);
+  int ret;
+  if (hide)
+    ret = RgaFilter::gRkRga.RkRgaCollorFill(&dst_info);
+  else
+    ret = RgaFilter::gRkRga.RkRgaBlit(&src_info, &dst_info, NULL);
   if (ret) {
     dst->SetValidSize(0);
     RKMEDIA_LOGI("Fail to RkRgaBlit, ret=%d\n", ret);
