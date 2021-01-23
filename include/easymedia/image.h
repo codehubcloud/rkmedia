@@ -56,6 +56,16 @@ typedef struct {
   int color;
 } ImageBorder;
 
+typedef struct {
+  int priv;
+  int x;
+  int y;
+  int w;
+  int h;
+  void *data;
+  PixelFormat pix_fmt;
+} ImageOsd;
+
 #ifdef __cplusplus
 }
 #endif

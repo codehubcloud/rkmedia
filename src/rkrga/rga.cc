@@ -12,6 +12,9 @@
 #include "filter.h"
 #include "media_config.h"
 
+#include <rga/im2d.h>
+#include <rga/rga.h>
+
 #ifdef MOD_TAG
 #undef MOD_TAG
 #endif
@@ -109,6 +112,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
   cur_rotate = rotate;
   std::vector<ImageBorder> cur_lines = lines;
   cur_hide = hide;
+  std::map<std::string, OsdInfo> cur_osds = osds;
   param_mtx.unlock();
 
   if ((!dst_rect.w || !dst_rect.h) && !dst->IsValid()) {
@@ -127,7 +131,8 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
     }
     assert(dst->IsValid());
   }
-  return rga_blit(src, dst, cur_lines, &src_rect, &dst_rect, cur_rotate, cur_hide);
+  return rga_blit(src, dst, cur_lines, cur_osds, &src_rect, &dst_rect,
+                  cur_rotate, cur_hide);
 }
 RgaFilter::~RgaFilter() { RgaFilter::gRkRga.RkRgaDeInit(); }
 static int get_rga_format(PixelFormat f) {
@@ -239,6 +244,20 @@ int RgaFilter::IoCtrl(unsigned long int request, ...) {
       hide = 1;
       param_mtx.unlock();
       break;
+    case S_RGA_OSD_INFO: {
+      ImageOsd *osd = (ImageOsd*)arg;
+      OsdInfo info = {osd->data, osd->pix_fmt};
+      char str[128];
+      snprintf(str, sizeof(str), "%d, %d, %d, %d",
+               osd->x, osd->y, osd->w, osd->h);
+      param_mtx.lock();
+      osds[str] = info;
+      param_mtx.unlock();
+      break;
+    }
+    case G_RGA_OSD_INFO:
+      /* TODO */
+      break;
     default:
       ret = -1;
       RKMEDIA_LOGE("Not support IoCtrl cmd(%ld)\n", request);
@@ -269,13 +288,13 @@ static void dummp_rga_info(rga_info_t info, std::string name) {
 #endif
 
 int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
-             std::vector<ImageBorder> &lines, ImageRect *src_rect,
-             ImageRect *dst_rect, int rotate, int hide) {
+             std::vector<ImageBorder> &lines, std::map<std::string, OsdInfo> osds,
+             ImageRect *src_rect, ImageRect *dst_rect, int rotate, int hide) {
   if (!src || !src->IsValid())
     return -EINVAL;
   if (!dst || !dst->IsValid())
     return -EINVAL;
-  rga_info_t src_info, dst_info;
+  rga_info_t src_info, dst_info, pat_info;
   memset(&src_info, 0, sizeof(src_info));
   src_info.fd = src->GetFD();
   if (src_info.fd < 0)
@@ -354,6 +373,23 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
                  dst->GetVirWidth(), dst->GetVirHeight(),
                  get_rga_format(dst->GetPixelFormat()));
     RgaFilter::gRkRga.RkRgaCollorFill(&dst_info);
+  }
+
+  for (auto &osd: osds) {
+    int x, y, w, h;
+    sscanf(osd.first.c_str(), "%d, %d, %d, %d", &x, &y, &w, &h);
+
+    memcpy(&src_info, &dst_info, sizeof(rga_info_t));
+    src_info.blend = 0xff0501;
+    rga_set_rect(&src_info.rect, x, y, w, h,
+                 dst->GetVirWidth(), dst->GetVirHeight(),
+                 get_rga_format(dst->GetPixelFormat()));
+    memset(&pat_info, 0, sizeof(rga_info_t));
+    pat_info.virAddr = osd.second.data;
+    pat_info.mmuFlag = 1;
+    rga_set_rect(&pat_info.rect, 0, 0, w, h, w, h,
+                 get_rga_format(osd.second.fmt));
+    RgaFilter::gRkRga.RkRgaBlit(&src_info, &src_info, &pat_info);
   }
 
   // invalidate cache, 2688x1520 NV12 cost  1072us, 1080P cost 779us

@@ -5176,6 +5176,55 @@ RK_S32 RK_MPI_RGA_GetChnAttr(RGA_CHN RgaChn, RGA_ATTR_S *pstAttr) {
   return RK_ERR_SYS_OK;
 }
 
+static PixelFormat get_osd_pix_format(OSD_PIXEL_FORMAT_E f) {
+  static std::map<OSD_PIXEL_FORMAT_E, PixelFormat> format_map = {
+      {PIXEL_FORMAT_ARGB_8888, PIX_FMT_ARGB8888}};
+  auto it = format_map.find(f);
+  if (it != format_map.end())
+    return it->second;
+  return PIX_FMT_NONE;
+}
+
+RK_S32 RK_MPI_RGA_RGN_SetBitMap(RGA_CHN RgaChn,
+                                const OSD_REGION_INFO_S *pstRgnInfo,
+                                const BITMAP_S *pstBitmap) {
+  if ((RgaChn < 0) || (RgaChn > RGA_MAX_CHN_NUM))
+    return -RK_ERR_RGA_INVALID_CHNID;
+
+  if (!pstRgnInfo || !pstBitmap)
+    return -RK_ERR_RGA_ILLEGAL_PARAM;
+
+  g_rga_mtx.lock();
+  if (g_rga_chns[RgaChn].status < CHN_STATUS_OPEN) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_NOTREADY;
+  }
+
+  if (!g_rga_chns[RgaChn].rkmedia_flow) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_BUSY;
+  }
+
+  ImageOsd osd;
+
+  memset(&osd, 0, sizeof(osd));
+  osd.x = pstRgnInfo->u32PosX;
+  osd.y = pstRgnInfo->u32PosY;
+  osd.w = pstRgnInfo->u32Width;
+  osd.h = pstRgnInfo->u32Height;
+  osd.data = pstBitmap->pData;
+  osd.pix_fmt = get_osd_pix_format(pstBitmap->enPixelFormat);
+  int ret = g_rga_chns[RgaChn].rkmedia_flow->Control(S_RGA_OSD_INFO, &osd);
+  if (ret) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_ILLEGAL_PARAM;
+  }
+
+  g_rga_mtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
 /********************************************************************
  * ADEC api
  ********************************************************************/
@@ -6201,6 +6250,41 @@ RK_S32 RK_MPI_VMIX_HideChn(VMIX_DEV VmDev, VMIX_CHN VmChn) {
   }
 
   g_vmix_dev[VmDev].rkmedia_flow->Control(easymedia::S_RGA_HIDE, &VmChn);
+
+  g_vmix_dev[VmDev].VmMtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_VMIX_RGN_SetBitMap(VMIX_DEV VmDev, VMIX_CHN VmChn,
+                                 const OSD_REGION_INFO_S *pstRgnInfo,
+                                 const BITMAP_S *pstBitmap) {
+  if ((VmDev < 0) || (VmDev > VMIX_MAX_DEV_NUM))
+    return -RK_ERR_VMIX_INVALID_DEVID;
+
+  if ((VmChn < 0) || (VmChn > VMIX_MAX_CHN_NUM))
+    return -RK_ERR_VMIX_INVALID_CHNID;
+
+  g_vmix_dev[VmDev].VmMtx.lock();
+  if (g_vmix_dev[VmDev].VmChns[VmChn].status < CHN_STATUS_OPEN) {
+    g_vmix_dev[VmDev].VmMtx.unlock();
+    return -RK_ERR_VMIX_NOTOPEN;
+  }
+
+  ImageOsd osd;
+  memset(&osd, 0, sizeof(osd));
+  osd.priv = VmChn;
+  osd.x = pstRgnInfo->u32PosX;
+  osd.y = pstRgnInfo->u32PosY;
+  osd.w = pstRgnInfo->u32Width;
+  osd.h = pstRgnInfo->u32Height;
+  osd.data = pstBitmap->pData;
+  osd.pix_fmt = get_osd_pix_format(pstBitmap->enPixelFormat);
+  int ret = g_vmix_dev[VmDev].rkmedia_flow->Control(S_RGA_OSD_INFO, &osd);
+  if (ret) {
+    g_vmix_dev[VmDev].VmMtx.unlock();
+    return -RK_ERR_VMIX_ILLEGAL_PARAM;
+  }
 
   g_vmix_dev[VmDev].VmMtx.unlock();
 

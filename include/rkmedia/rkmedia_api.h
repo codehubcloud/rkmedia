@@ -231,6 +231,9 @@ _CAPI RK_S32 RK_MPI_RGA_CreateChn(RGA_CHN RgaChn, RGA_ATTR_S *pstAttr);
 _CAPI RK_S32 RK_MPI_RGA_DestroyChn(RGA_CHN RgaChn);
 _CAPI RK_S32 RK_MPI_RGA_SetChnAttr(RGA_CHN RgaChn, const RGA_ATTR_S *pstAttr);
 _CAPI RK_S32 RK_MPI_RGA_GetChnAttr(RGA_CHN RgaChn, RGA_ATTR_S *pstAttr);
+_CAPI RK_S32 RK_MPI_RGA_RGN_SetBitMap(RGA_CHN RgaChn,
+                                      const OSD_REGION_INFO_S *pstRgnInfo,
+                                      const BITMAP_S *pstBitmap);
 
 /********************************************************************
  * Adec api
@@ -265,6 +268,9 @@ _CAPI RK_S32 RK_MPI_VMIX_SetLineInfo(VMIX_DEV VmDev, VMIX_CHN VmChn,
                                      VMIX_LINE_INFO_S VmLine);
 _CAPI RK_S32 RK_MPI_VMIX_ShowChn(VMIX_DEV VmDev, VMIX_CHN VmChn);
 _CAPI RK_S32 RK_MPI_VMIX_HideChn(VMIX_DEV VmDev, VMIX_CHN VmChn);
+_CAPI RK_S32 RK_MPI_VMIX_RGN_SetBitMap(VMIX_DEV VmDev, VMIX_CHN VmChn,
+                                       const OSD_REGION_INFO_S *pstRgnInfo,
+                                       const BITMAP_S *pstBitmap);
 
 /********************************************************************
  * MUXER api

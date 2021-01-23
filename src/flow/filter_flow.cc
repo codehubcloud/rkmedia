@@ -33,6 +33,12 @@ public:
       void *arg = va_arg(vl, void *);
       va_end(vl);
       switch (request) {
+      case S_RGA_OSD_INFO: {
+        ImageOsd *osd = (ImageOsd *)arg;
+        if (osd->priv == i)
+          ret |= filter->IoCtrl(request, arg);
+        break;
+      }
       case S_RGA_SHOW:
       case S_RGA_HIDE: {
         int *chn = (int *)arg;

@@ -15,6 +15,11 @@ namespace easymedia {
 
 class ImageBuffer;
 
+typedef struct {
+  void *data;
+  PixelFormat fmt;
+} OsdInfo;
+
 class RgaFilter : public Filter {
 public:
   RgaFilter(const char *param);
@@ -39,11 +44,13 @@ private:
   int rotate;
   std::vector<ImageBorder> lines;
   int hide;
+  std::map<std::string, OsdInfo> osds;
 };
 
 int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
-             std::vector<ImageBorder> &lines, ImageRect *src_rect = nullptr,
-             ImageRect *dst_rect = nullptr, int rotate = 0, int hide = 0);
+             std::vector<ImageBorder> &lines, std::map<std::string, OsdInfo> osds,
+             ImageRect *src_rect = nullptr, ImageRect *dst_rect = nullptr,
+             int rotate = 0, int hide = 0);
 
 } // namespace easymedia
 
