@@ -74,6 +74,9 @@ RECT_S line_2x2[2] = {
     {0, HEIGHT / 2, WIDTH, 2}, {WIDTH / 2, 0, 2, HEIGHT},
 };
 
+static MEDIA_BUFFER osd_mb[2];
+static pthread_t osd_th;
+
 static bool quit = false;
 static void sigterm_handler(int sig) {
   fprintf(stderr, "signal %d\n", sig);
@@ -334,6 +337,38 @@ static void dvr_disable(stDvr *dvr, RK_U16 dvr_num) {
   }
 }
 
+void *osd_thread(void *arg) {
+  (void)arg;
+  MEDIA_BUFFER mb = NULL;
+  RK_U16 index = 0;
+  char *ptr = NULL;
+  RK_U32 x = 100, y = 100, w = 100, h = 100;
+  RK_U32 color;
+
+  while (!quit) {
+    if (index)
+      color = 0xFF0000FF; // no transparent, blue
+    else
+      color = 0x80FF0000; // half transparent, red
+    mb = osd_mb[index];
+    ptr = (char*)RK_MPI_MB_GetPtr(mb);
+    memset(ptr, 0, RK_MPI_MB_GetSize(mb));
+    for (RK_U32 j = 0; j < u32DispHeight; j++) {
+      for (RK_U32 i = 0; i < u32DispWidth; i++) {
+        if (j >= y && j < y + h / 4 && i >= x && i < x + w)
+          *((int *)ptr + i + j * u32DispWidth) = color;
+        if (j >= y + h / 2 && j < y + h * 3 / 4 && i >= x && i < x + w)
+          *((int *)ptr + i + j * u32DispWidth) = color;
+      }
+    }
+    RK_MPI_SYS_SendMediaBuffer(RK_ID_VO, 1, mb);
+    index ^= 1;
+    usleep(500000);
+  }
+
+  pthread_exit(NULL);
+}
+
 int main(int argc, char *argv[]) {
   int ret;
   (void)argc;
@@ -341,13 +376,13 @@ int main(int argc, char *argv[]) {
 
   RK_MPI_SYS_Init();
 
-  // VO[1] for overlay plane
+  // VO[0] for overlay plane
   VO_CHN_ATTR_S stVoAttr;
   memset(&stVoAttr, 0, sizeof(stVoAttr));
   stVoAttr.pcDevNode = "/dev/dri/card0";
   stVoAttr.emPlaneType = VO_PLANE_OVERLAY;
   stVoAttr.enImgType = IMAGE_TYPE_NV12;
-  stVoAttr.u16Zpos = 1;
+  stVoAttr.u16Zpos = 0;
   stVoAttr.stImgRect.s32X = 0;
   stVoAttr.stImgRect.s32Y = 0;
   stVoAttr.stImgRect.u32Width = u32DispWidth;
@@ -359,6 +394,41 @@ int main(int argc, char *argv[]) {
   ret = RK_MPI_VO_CreateChn(0, &stVoAttr);
   if (ret) {
     printf("Create vo[0] failed! ret=%d\n", ret);
+    return -1;
+  }
+
+  // VO[1] for primary plane
+  memset(&stVoAttr, 0, sizeof(stVoAttr));
+  stVoAttr.pcDevNode = "/dev/dri/card0";
+  stVoAttr.emPlaneType = VO_PLANE_PRIMARY;
+  stVoAttr.enImgType = IMAGE_TYPE_ARGB8888;
+  stVoAttr.u16Zpos = 1;
+  stVoAttr.stImgRect.s32X = 0;
+  stVoAttr.stImgRect.s32Y = 0;
+  stVoAttr.stImgRect.u32Width = u32DispWidth;
+  stVoAttr.stImgRect.u32Height = u32DispHeight;
+  stVoAttr.stDispRect.s32X = 0;
+  stVoAttr.stDispRect.s32Y = 0;
+  stVoAttr.stDispRect.u32Width = u32DispWidth;
+  stVoAttr.stDispRect.u32Height = u32DispHeight;
+  ret = RK_MPI_VO_CreateChn(1, &stVoAttr);
+  if (ret) {
+    printf("Create vo[1] failed! ret=%d\n", ret);
+    return -1;
+  }
+
+  MB_IMAGE_INFO_S disp_info = {u32DispWidth, u32DispHeight, u32DispWidth,
+                               u32DispHeight, IMAGE_TYPE_ARGB8888};
+  for (RK_U16 i = 0; i < ARRAY_ELEMS(osd_mb); i++) {
+    osd_mb[i] = RK_MPI_MB_CreateImageBuffer(&disp_info, RK_TRUE, 0);
+    if (!osd_mb[i]) {
+      printf("ERROR: no space left!\n");
+      return -1;
+    }
+  }
+
+  if (pthread_create(&osd_th, NULL, osd_thread, NULL)) {
+    printf("Create osd_thread failed!\n");
     return -1;
   }
 
@@ -402,9 +472,19 @@ int main(int argc, char *argv[]) {
 
   dvr_disable(dvr8, ARRAY_ELEMS(dvr8));
 
+  if (osd_th)
+    pthread_join(osd_th, NULL);
+
   ret = RK_MPI_VO_DestroyChn(0);
   if (ret)
     printf("Destroy VO[0] failed! ret=%d\n", ret);
+
+  ret = RK_MPI_VO_DestroyChn(1);
+  if (ret)
+    printf("Destroy VO[1] failed! ret=%d\n", ret);
+
+  for (RK_U16 i = 0; i < ARRAY_ELEMS(osd_mb); i++)
+    RK_MPI_MB_ReleaseBuffer(osd_mb[i]);
 
   return 0;
 }
