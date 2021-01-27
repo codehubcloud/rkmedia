@@ -76,6 +76,12 @@ typedef struct {
 
 #define OSD_REGIONS_CNT 8
 
+typedef enum {
+  REGION_TYPE_OVERLAY = 0, // overlay with alpha
+  REGION_TYPE_COVER,       // cover
+  REGION_TYPE_MOSAIC,      // mosaic
+} REGION_TYPE;
+
 typedef struct {
   uint8_t *buffer; // Content: ID of palette
   uint32_t pos_x;
@@ -85,6 +91,8 @@ typedef struct {
   uint32_t inverse;
   uint32_t region_id; // max = 8.
   uint8_t enable;
+  REGION_TYPE region_type;
+  uint32_t cover_color; // for REGION_TYPE_COVER
 } OsdRegionData;
 
 typedef struct {

@@ -21,6 +21,8 @@ typedef struct RgaOsdData_ {
   uint32_t height;
   uint8_t enable;
   uint32_t inverse;
+  REGION_TYPE region_type;
+  uint32_t cover_color;
 } RgaOsdData;
 #endif // JPEG_RGA_OSD_ENABLE
 

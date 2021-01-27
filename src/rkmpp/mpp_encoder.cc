@@ -47,6 +47,8 @@ MPPEncoder::MPPEncoder()
     rga_osd_data[i].height = 0;
     rga_osd_data[i].enable = 0;
     rga_osd_data[i].inverse = 0;
+    rga_osd_data[i].region_type = REGION_TYPE_OVERLAY;
+    rga_osd_data[i].cover_color = 0;
   }
   rga_osd_cnt = 0;
 #endif
@@ -603,6 +605,8 @@ static void OsdDummpRegions(OsdRegionData *rdata) {
   RKMEDIA_LOGI("\t pos_y:%u\n", rdata->pos_y);
   RKMEDIA_LOGI("\t width:%u\n", rdata->width);
   RKMEDIA_LOGI("\t height:%u\n", rdata->height);
+  RKMEDIA_LOGI("\t region_type:%u\n", rdata->region_type);
+  RKMEDIA_LOGI("\t cover_color:%u\n", rdata->cover_color);
 }
 
 static void OsdDummpMppOsd(MppEncOSDData *osd) {
@@ -899,7 +903,8 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
     return -EINVAL;
   }
 
-  if (rdata->enable && !rdata->buffer) {
+  if (rdata->enable && rdata->region_type == REGION_TYPE_OVERLAY &&
+      !rdata->buffer) {
     RKMEDIA_LOGE("MPP Encoder[JPEG]: invalid region data");
     return -EINVAL;
   }
@@ -917,18 +922,20 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
     return 0;
   }
 
-  int total_size = rdata->width * rdata->height * 4; // rgab8888
-  rga_osd_data[rid].data =
-      MediaBuffer::Alloc(total_size, MediaBuffer::MemType::MEM_HARD_WARE);
-  if (!rga_osd_data[rid].data) {
-    RKMEDIA_LOGW("[JPEG]: jpeg osd: no space left!\n");
-    return -ENOMEM;
-    ;
+  if (rdata->region_type == REGION_TYPE_OVERLAY) {
+    int total_size = rdata->width * rdata->height * 4; // rgab8888
+    rga_osd_data[rid].data =
+        MediaBuffer::Alloc(total_size, MediaBuffer::MemType::MEM_HARD_WARE);
+    if (!rga_osd_data[rid].data) {
+      RKMEDIA_LOGW("[JPEG]: jpeg osd: no space left!\n");
+      return -ENOMEM;
+      ;
+    }
+    rga_osd_data[rid].data->BeginCPUAccess(true);
+    memcpy(rga_osd_data[rid].data->GetPtr(), rdata->buffer, total_size);
+    rga_osd_data[rid].data->EndCPUAccess(true);
+    rga_osd_data[rid].data->SetValidSize(total_size);
   }
-  rga_osd_data[rid].data->BeginCPUAccess(true);
-  memcpy(rga_osd_data[rid].data->GetPtr(), rdata->buffer, total_size);
-  rga_osd_data[rid].data->EndCPUAccess(true);
-  rga_osd_data[rid].data->SetValidSize(total_size);
   if (!rga_osd_data[rid].enable)
     rga_osd_cnt++;
   if (rga_osd_cnt > OSD_REGIONS_CNT) {
@@ -941,8 +948,41 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
   rga_osd_data[rid].height = rdata->height;
   rga_osd_data[rid].enable = rdata->enable;
   rga_osd_data[rid].inverse = rdata->inverse;
+  rga_osd_data[rid].region_type = rdata->region_type;
+  rga_osd_data[rid].cover_color = rdata->cover_color;
 
   return 0;
+}
+
+static int ARGBTOABGR(int color) {
+  uint8_t transBlue = (uint8_t)(color >> 16);
+  color &= 0xFF00FFFF;
+  color |= (color << 16 & 0x00FF0000);
+  color &= 0xFFFFFF00;
+  color |= (transBlue & 0x000000FF);
+  return color;
+}
+
+static int get_rga_format(PixelFormat f) {
+  static std::map<PixelFormat, int> rga_format_map = {
+      {PIX_FMT_YUV420P, RK_FORMAT_YCbCr_420_P},
+      {PIX_FMT_NV12, RK_FORMAT_YCbCr_420_SP},
+      {PIX_FMT_NV21, RK_FORMAT_YCrCb_420_SP},
+      {PIX_FMT_YUV422P, RK_FORMAT_YCbCr_422_P},
+      {PIX_FMT_NV16, RK_FORMAT_YCbCr_422_SP},
+      {PIX_FMT_NV61, RK_FORMAT_YCrCb_422_SP},
+      {PIX_FMT_YUYV422, RK_FORMAT_YUYV_422},
+      {PIX_FMT_UYVY422, RK_FORMAT_UYVY_422},
+      {PIX_FMT_RGB565, RK_FORMAT_RGB_565},
+      {PIX_FMT_BGR565, -1},
+      {PIX_FMT_RGB888, RK_FORMAT_BGR_888},
+      {PIX_FMT_BGR888, RK_FORMAT_RGB_888},
+      {PIX_FMT_ARGB8888, RK_FORMAT_BGRA_8888},
+      {PIX_FMT_ABGR8888, RK_FORMAT_RGBA_8888}};
+  auto it = rga_format_map.find(f);
+  if (it != rga_format_map.end())
+    return it->second;
+  return -1;
 }
 
 int MPPEncoder::RgaOsdRegionProcess(ImageBuffer *hw_buffer) {
@@ -957,22 +997,31 @@ int MPPEncoder::RgaOsdRegionProcess(ImageBuffer *hw_buffer) {
   // ToDo: fmt check and convert
 
   src = wrapbuffer_fd(hw_buffer->GetFD(), imgInfo.width, imgInfo.height,
-                      RK_FORMAT_YCbCr_420_SP);
+                      get_rga_format(hw_buffer->GetPixelFormat()));
   for (int i = 0; i < OSD_REGIONS_CNT; i++) {
     if (!rga_osd_data[i].enable)
       continue;
-    pat = wrapbuffer_fd(rga_osd_data[i].data->GetFD(), rga_osd_data[i].width,
-                        rga_osd_data[i].height, RK_FORMAT_BGRA_8888);
-    im_rect pat_rect = {0, 0, (int)rga_osd_data[i].width,
-                        (int)rga_osd_data[i].height};
     im_rect src_rect = {(int)rga_osd_data[i].pos_x, (int)rga_osd_data[i].pos_y,
                         (int)rga_osd_data[i].width,
                         (int)rga_osd_data[i].height};
-    STATUS = improcess(src, src, pat, src_rect, src_rect, pat_rect,
-                       IM_ALPHA_BLEND_DST_OVER);
-    if (STATUS != IM_STATUS_SUCCESS) {
-      RKMEDIA_LOGE("[JPEG]: osd: blend failed!\n");
-      break;
+
+    if (rga_osd_data[i].region_type == REGION_TYPE_OVERLAY) {
+      pat = wrapbuffer_fd(rga_osd_data[i].data->GetFD(), rga_osd_data[i].width,
+                          rga_osd_data[i].height, RK_FORMAT_BGRA_8888);
+      im_rect pat_rect = {0, 0, (int)rga_osd_data[i].width,
+                          (int)rga_osd_data[i].height};
+      STATUS = improcess(src, src, pat, src_rect, src_rect, pat_rect,
+                         IM_ALPHA_BLEND_DST_OVER);
+      if (STATUS != IM_STATUS_SUCCESS) {
+        RKMEDIA_LOGE("[JPEG]: osd: blend failed!\n");
+        break;
+      }
+    } else if (rga_osd_data[i].region_type == REGION_TYPE_COVER) {
+      STATUS = imfill(src, src_rect, ARGBTOABGR(rga_osd_data[i].cover_color));
+      if (STATUS != IM_STATUS_SUCCESS) {
+        RKMEDIA_LOGE("[JPEG]: osd: fill color failed!\n");
+        break;
+      }
     }
   }
 

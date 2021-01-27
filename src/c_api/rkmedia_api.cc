@@ -3862,6 +3862,7 @@ RK_S32 RK_MPI_VENC_RGN_SetBitMap(VENC_CHN VeChn,
   rkmedia_osd_rgn.height = pstRgnInfo->u32Height;
   rkmedia_osd_rgn.inverse = pstRgnInfo->u8Inverse;
   rkmedia_osd_rgn.enable = pstRgnInfo->u8Enable;
+  rkmedia_osd_rgn.region_type = REGION_TYPE_OVERLAY;
   ret = easymedia::video_encoder_set_osd_region(g_venc_chns[VeChn].rkmedia_flow,
                                                 &rkmedia_osd_rgn, u8PlaneCnt);
   if (ret)
@@ -3876,7 +3877,7 @@ RK_S32 RK_MPI_VENC_RGN_SetBitMap(VENC_CHN VeChn,
 RK_S32 RK_MPI_VENC_RGN_SetCover(VENC_CHN VeChn,
                                 const OSD_REGION_INFO_S *pstRgnInfo,
                                 const COVER_INFO_S *pstCoverInfo) {
-  RK_U8 *rkmedia_cover_data;
+  RK_U8 *rkmedia_cover_data = NULL;
   RK_U32 total_pix_num = 0;
   RK_S32 ret = RK_ERR_SYS_OK;
   RK_U8 color_id = 0xFF;
@@ -3906,19 +3907,25 @@ RK_S32 RK_MPI_VENC_RGN_SetCover(VENC_CHN VeChn,
   if (!pstRgnInfo || !pstRgnInfo->u32Width || !pstRgnInfo->u32Height)
     return -RK_ERR_VENC_ILLEGAL_PARAM;
 
-  if ((pstRgnInfo->u32PosX % 16) || (pstRgnInfo->u32PosY % 16) ||
-      (pstRgnInfo->u32Width % 16) || (pstRgnInfo->u32Height % 16)) {
-    RKMEDIA_LOGE("<x, y, w, h> = <%d, %d, %d, %d> must be 16 aligned!\n",
-                 pstRgnInfo->u32PosX, pstRgnInfo->u32PosY, pstRgnInfo->u32Width,
-                 pstRgnInfo->u32Height);
-    return -RK_ERR_VENC_ILLEGAL_PARAM;
+  RK_U8 u8Align = 16;
+  RK_U8 u8PlaneCnt = 1;
+  RK_BOOL bIsJpegLight = RK_FALSE;
+  CODEC_TYPE_E enCodecType =
+      g_venc_chns[VeChn].venc_attr.attr.stVencAttr.enType;
+  if (((enCodecType == RK_CODEC_TYPE_MJPEG) ||
+       (enCodecType == RK_CODEC_TYPE_JPEG)) &&
+      (!g_venc_chns[VeChn].venc_attr.bFullFunc)) {
+    bIsJpegLight = RK_TRUE;
+    u8Align = 2;
+    u8PlaneCnt = 0;
   }
 
-  total_pix_num = pstRgnInfo->u32Width * pstRgnInfo->u32Height;
-  rkmedia_cover_data = (RK_U8 *)malloc(total_pix_num);
-  if (!rkmedia_cover_data) {
-    RKMEDIA_LOGE("No space left! RgnInfo pixels(%d)\n", total_pix_num);
-    return -RK_ERR_VENC_NOMEM;
+  if ((pstRgnInfo->u32PosX % u8Align) || (pstRgnInfo->u32PosY % u8Align) ||
+      (pstRgnInfo->u32Width % u8Align) || (pstRgnInfo->u32Height % u8Align)) {
+    RKMEDIA_LOGE("<x, y, w, h> = <%d, %d, %d, %d> must be %d aligned!\n",
+                 pstRgnInfo->u32PosX, pstRgnInfo->u32PosY, pstRgnInfo->u32Width,
+                 pstRgnInfo->u32Height, u8Align);
+    return -RK_ERR_VENC_ILLEGAL_PARAM;
   }
 
   if (pstCoverInfo->enPixelFormat != PIXEL_FORMAT_ARGB_8888) {
@@ -3927,11 +3934,20 @@ RK_S32 RK_MPI_VENC_RGN_SetCover(VENC_CHN VeChn,
     return -RK_ERR_VENC_NOT_SUPPORT;
   }
 
-  // find and fill color
-  color_id =
-      find_argb_color_tbl_by_order(g_venc_chns[VeChn].u32ArgbColorTbl,
-                                   PALETTE_TABLE_LEN, pstCoverInfo->u32Color);
-  memset(rkmedia_cover_data, color_id, total_pix_num);
+  if (!bIsJpegLight) {
+    total_pix_num = pstRgnInfo->u32Width * pstRgnInfo->u32Height;
+    rkmedia_cover_data = (RK_U8 *)malloc(total_pix_num);
+    if (!rkmedia_cover_data) {
+      RKMEDIA_LOGE("No space left! RgnInfo pixels(%d)\n", total_pix_num);
+      return -RK_ERR_VENC_NOMEM;
+    }
+
+    // find and fill color
+    color_id =
+        find_argb_color_tbl_by_order(g_venc_chns[VeChn].u32ArgbColorTbl,
+                                     PALETTE_TABLE_LEN, pstCoverInfo->u32Color);
+    memset(rkmedia_cover_data, color_id, total_pix_num);
+  }
 
   OsdRegionData rkmedia_osd_rgn;
   rkmedia_osd_rgn.buffer = rkmedia_cover_data;
@@ -3942,8 +3958,14 @@ RK_S32 RK_MPI_VENC_RGN_SetCover(VENC_CHN VeChn,
   rkmedia_osd_rgn.height = pstRgnInfo->u32Height;
   rkmedia_osd_rgn.inverse = pstRgnInfo->u8Inverse;
   rkmedia_osd_rgn.enable = pstRgnInfo->u8Enable;
+  if (bIsJpegLight) {
+    rkmedia_osd_rgn.region_type = REGION_TYPE_COVER;
+    rkmedia_osd_rgn.cover_color = pstCoverInfo->u32Color;
+  } else {
+    rkmedia_osd_rgn.region_type = REGION_TYPE_OVERLAY;
+  }
   ret = easymedia::video_encoder_set_osd_region(g_venc_chns[VeChn].rkmedia_flow,
-                                                &rkmedia_osd_rgn);
+                                                &rkmedia_osd_rgn, u8PlaneCnt);
   if (ret)
     ret = -RK_ERR_VENC_NOT_PERM;
 
@@ -4009,6 +4031,7 @@ RK_MPI_VENC_RGN_SetPaletteId(VENC_CHN VeChn,
   rkmedia_osd_rgn.height = pstRgnInfo->u32Height;
   rkmedia_osd_rgn.inverse = pstRgnInfo->u8Inverse;
   rkmedia_osd_rgn.enable = pstRgnInfo->u8Enable;
+  rkmedia_osd_rgn.region_type = REGION_TYPE_OVERLAY;
   ret = easymedia::video_encoder_set_osd_region(g_venc_chns[VeChn].rkmedia_flow,
                                                 &rkmedia_osd_rgn);
   if (ret)
