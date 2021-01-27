@@ -19,6 +19,8 @@
 
 namespace easymedia {
 
+typedef int (*GET_FILE_NAMES_CB)(void *handle, int file_cnt, char **file_name);
+
 class VideoRecorder;
 
 static bool save_buffer(Flow *f, MediaBufferVector &input_vector);
@@ -61,14 +63,18 @@ private:
   bool is_use_customio;
   std::string GenFilePath();
   bool enable_streaming;
+  // get file name frome callback
+  GET_FILE_NAMES_CB file_name_cb;
+  void *file_name_handle;
 };
 
 class VideoRecorder {
 public:
-  VideoRecorder(const char *param, Flow *f);
+  VideoRecorder(const char *param, Flow *f, const char *rpath, int customio);
   ~VideoRecorder();
 
   bool Write(MuxerFlow *f, std::shared_ptr<MediaBuffer> buffer);
+  void ProcessEvent(MuxerEventType type, int value);
 
 private:
   std::shared_ptr<Muxer> muxer;
@@ -76,6 +82,7 @@ private:
   int aud_stream_id;
   void ClearStream();
   Flow *muxer_flow;
+  std::string record_path;
 };
 } // namespace easymedia
 

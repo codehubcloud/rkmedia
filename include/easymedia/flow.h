@@ -270,6 +270,7 @@ protected:
   }
   static const FunctionProcess void_transaction00;
 
+public:
   CallBackHandler event_handler2_;
   EventCallBack event_callback_;
 

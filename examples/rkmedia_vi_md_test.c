@@ -16,24 +16,35 @@
 #include "rkmedia_api.h"
 #include "rkmedia_move_detection.h"
 
+typedef struct rkMoveDetectionHandle {
+  RK_U32 u32ModeIdx;
+  RK_U32 u32ChnIdx;
+} MoveDetectionHandle;
+
 static bool quit = false;
 static void sigterm_handler(int sig) {
   fprintf(stderr, "signal %d\n", sig);
   quit = true;
 }
 
-void move_detection_cb(EVENT_S *pstEvent) {
-  if (pstEvent) {
-    printf(
-        "@@@ MD: ModeID:%d, EventType:%x, Get movement info[%d]: ORI:%dx%d\n",
-        pstEvent->mode_id, pstEvent->type, pstEvent->md_event.u16Cnt,
-        pstEvent->md_event.u32Width, pstEvent->md_event.u32Height);
-    for (int i = 0; i < pstEvent->md_event.u16Cnt; i++) {
-      printf("--> %d rect:(%d, %d, %d, %d)\n", i,
-             pstEvent->md_event.stRects[i].s32X,
-             pstEvent->md_event.stRects[i].s32Y,
-             pstEvent->md_event.stRects[i].u32Width,
-             pstEvent->md_event.stRects[i].u32Height);
+void move_detection_cb(RK_VOID *pHandle, RK_VOID *pstEvent) {
+  MoveDetectionHandle *pstMDHandle = (MoveDetectionHandle *)pHandle;
+  MD_EVENT_S *pstMdEvent = (MD_EVENT_S *)pstEvent;
+  RK_S32 s32ModeIdx = -1;
+  RK_S32 s32ChnIdx = -1;
+  if (pstMDHandle) {
+    s32ModeIdx = (RK_S32)pstMDHandle->u32ModeIdx;
+    s32ChnIdx = (RK_S32)pstMDHandle->u32ChnIdx;
+  }
+
+  if (pstMdEvent) {
+    printf("@@@ MD: ModeID:%d, ChnID:%d, MDInfoCnt[%d], ORI:%dx%d\n",
+           s32ModeIdx, s32ChnIdx, pstMdEvent->u16Cnt, pstMdEvent->u32Width,
+           pstMdEvent->u32Height);
+    for (int i = 0; i < pstMdEvent->u16Cnt; i++) {
+      printf("--> %d rect:(%d, %d, %d, %d)\n", i, pstMdEvent->stRects[i].s32X,
+             pstMdEvent->stRects[i].s32Y, pstMdEvent->stRects[i].u32Width,
+             pstMdEvent->stRects[i].u32Height);
     }
   }
 }
@@ -75,6 +86,7 @@ int main(int argc, char *argv[]) {
 #ifdef RKAIQ
   RK_BOOL bMultictx = RK_FALSE;
 #endif
+
   while ((c = getopt_long(argc, argv, optstr, long_options, NULL)) != -1) {
     const char *tmp_optarg = optarg;
     switch (c) {
@@ -153,11 +165,16 @@ int main(int argc, char *argv[]) {
     exit(0);
   }
 
-  MPP_CHN_S stEncChn;
-  stEncChn.enModId = RK_ID_ALGO_MD;
-  stEncChn.s32DevId = 0;
-  stEncChn.s32ChnId = 0;
-  ret = RK_MPI_SYS_RegisterEventCb(&stEncChn, move_detection_cb);
+  MPP_CHN_S stMdChn;
+  stMdChn.enModId = RK_ID_ALGO_MD;
+  stMdChn.s32DevId = 0;
+  stMdChn.s32ChnId = 0;
+
+  MoveDetectionHandle stMDHandle;
+  stMDHandle.u32ChnIdx = 0;
+  stMDHandle.u32ModeIdx = RK_ID_ALGO_MD;
+
+  ret = RK_MPI_SYS_RegisterEventCb(&stMdChn, &stMDHandle, move_detection_cb);
   if (ret) {
     printf("ERROR: MoveDetection register event failed!\n");
     exit(0);

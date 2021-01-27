@@ -119,6 +119,7 @@ typedef enum rkMOD_ID_E {
   RK_ID_ALGO_OD,
   RK_ID_RGA,
   RK_ID_VMIX,
+  RK_ID_MUXER,
 
   RK_ID_BUTT,
 } MOD_ID_E;
@@ -307,10 +308,20 @@ enum {
   RK_ERR_VMIX_NOTREADY,
   RK_ERR_VMIX_NOTOPEN,
 
+  /***********************************
+   * MUXER::Muxer error types
+   **********************************/
+  RK_ERR_MUXER_INVALID_CHNID = 140,
+  RK_ERR_MUXER_BUSY,
+  RK_ERR_MUXER_EXIST,
+  RK_ERR_MUXER_ILLEGAL_PARAM,
+  RK_ERR_MUXER_NOTREADY,
+  RK_ERR_MUXER_NOTSUPPORT,
+
   RK_ERR_BUIT,
 };
 
-typedef enum rkSample_Format_E {
+typedef enum rkSAMPLE_FORMAT_E {
   RK_SAMPLE_FMT_NONE = -1,
   RK_SAMPLE_FMT_U8,
   RK_SAMPLE_FMT_S16,
@@ -323,7 +334,7 @@ typedef enum rkSample_Format_E {
   RK_SAMPLE_FMT_G711A,
   RK_SAMPLE_FMT_G711U,
   RK_SAMPLE_FMT_NB
-} Sample_Format_E;
+} SAMPLE_FORMAT_E;
 
 typedef struct rkRECT_S {
   RK_S32 s32X;

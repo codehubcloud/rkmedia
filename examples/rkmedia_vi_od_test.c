@@ -15,25 +15,36 @@
 #include "common/sample_common.h"
 #include "rkmedia_api.h"
 
+typedef struct rkOcclusionDetection {
+  RK_U32 u32ModeIdx;
+  RK_U32 u32ChnIdx;
+} OcclusionDetection;
+
 static bool quit = false;
 static void sigterm_handler(int sig) {
   fprintf(stderr, "signal %d\n", sig);
   quit = true;
 }
 
-void occlusion_detection_cb(EVENT_S *pstEvent) {
+void occlusion_detection_cb(RK_VOID *pHandle, RK_VOID *pstEvent) {
+  OcclusionDetection *pstMDHandle = (OcclusionDetection *)pHandle;
+  OD_EVENT_S *pstOdEvent = (OD_EVENT_S *)pstEvent;
+  RK_S32 s32ModeIdx = -1;
+  RK_S32 s32ChnIdx = -1;
+  if (pstMDHandle) {
+    s32ModeIdx = (RK_S32)pstMDHandle->u32ModeIdx;
+    s32ChnIdx = (RK_S32)pstMDHandle->u32ChnIdx;
+  }
+
   if (pstEvent) {
-    printf(
-        "@@@ OD: ModeID:%d, EventType:%x, Get movement info[%d]: ORI:%dx%d\n",
-        pstEvent->mode_id, pstEvent->type, pstEvent->stOdEvent.u16Cnt,
-        pstEvent->stOdEvent.u32Width, pstEvent->stOdEvent.u32Height);
-    for (int i = 0; i < pstEvent->stOdEvent.u16Cnt; i++) {
+    printf("@@@ OD: ModeID:%d, ChnID:%d, ODInfoCnt[%d], ORI:%dx%d\n",
+           s32ModeIdx, s32ChnIdx, pstOdEvent->u16Cnt, pstOdEvent->u32Width,
+           pstOdEvent->u32Height);
+    for (int i = 0; i < pstOdEvent->u16Cnt; i++) {
       printf("--> %d rect:(%d, %d, %d, %d), Occlusion:%d\n", i,
-             pstEvent->stOdEvent.stRects[i].s32X,
-             pstEvent->stOdEvent.stRects[i].s32Y,
-             pstEvent->stOdEvent.stRects[i].u32Width,
-             pstEvent->stOdEvent.stRects[i].u32Height,
-             pstEvent->stOdEvent.u16Occlusion[i]);
+             pstOdEvent->stRects[i].s32X, pstOdEvent->stRects[i].s32Y,
+             pstOdEvent->stRects[i].u32Width, pstOdEvent->stRects[i].u32Height,
+             pstOdEvent->u16Occlusion[i]);
     }
   }
 }
@@ -79,6 +90,7 @@ int main(int argc, char *argv[]) {
 #endif
   int c;
   char *iq_file_dir = NULL;
+
   while ((c = getopt_long(argc, argv, optstr, long_options, NULL)) != -1) {
     const char *tmp_optarg = optarg;
     switch (c) {
@@ -189,11 +201,17 @@ int main(int argc, char *argv[]) {
     return -1;
   }
 
-  MPP_CHN_S stEncChn;
-  stEncChn.enModId = RK_ID_ALGO_OD;
-  stEncChn.s32DevId = 0;
-  stEncChn.s32ChnId = 0;
-  ret = RK_MPI_SYS_RegisterEventCb(&stEncChn, occlusion_detection_cb);
+  MPP_CHN_S stOdChn;
+  stOdChn.enModId = RK_ID_ALGO_OD;
+  stOdChn.s32DevId = 0;
+  stOdChn.s32ChnId = 0;
+
+  OcclusionDetection stODHandle;
+  stODHandle.u32ChnIdx = 0;
+  stODHandle.u32ModeIdx = RK_ID_ALGO_OD;
+
+  ret =
+      RK_MPI_SYS_RegisterEventCb(&stOdChn, &stODHandle, occlusion_detection_cb);
   if (ret) {
     printf("ERROR: MoveDetection register event failed! ret=%d\n", ret);
     return -1;

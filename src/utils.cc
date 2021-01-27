@@ -48,7 +48,7 @@ _API short g_level_list[LOG_MOD_MAX_NUM] = {
 _API char mod_tag_list[][LOG_MOD_MAX_LEN] = {
     "UNKNOW", "VB",      "SYS",     "VDEC", "VENC", "H264E", "JPEGE",
     "H265E",  "VO",      "VI",      "AIO",  "AI",   "AO",    "AENC",
-    "ADEC",   "ALGO_MD", "ALGO_OD", "RGA",  "VMIX"};
+    "ADEC",   "ALGO_MD", "ALGO_OD", "RGA",  "VMIX", "MUXER"};
 
 #define LOG_FILE_PATH "/tmp/loglevel"
 static bool monitor_log_level_quit = false;
@@ -299,9 +299,8 @@ bool string_start_withs(std::string const &fullString,
 bool string_end_withs(std::string const &fullString,
                       std::string const &ending) {
   if (fullString.length() >= ending.length()) {
-    return (0 ==
-            fullString.compare(fullString.length() - ending.length(),
-                               ending.length(), ending));
+    return (0 == fullString.compare(fullString.length() - ending.length(),
+                                    ending.length(), ending));
   } else {
     return false;
   }

@@ -6,42 +6,10 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#include <stddef.h>
 
 #include "rkmedia_common.h"
 
-typedef enum rkEVENT_TYPE_E {
-  RK_EVENT_ERR = 0,
-  RK_EVENT_MD, // Algo::Move detection event.
-  RK_EVENT_OD, // Algo::Occlusion detection event.
-  RK_EVNET_BUT
-} EVENT_TYPE_E;
-
-typedef struct rkMD_EVENT_S {
-  RK_U16 u16Cnt;
-  RK_U32 u32Width;
-  RK_U32 u32Height;
-  RECT_S stRects[4096];
-} MD_EVENT_S;
-
-typedef struct rkOD_EVENT_S {
-  RK_U16 u16Cnt;
-  RK_U32 u32Width;
-  RK_U32 u32Height;
-  RECT_S stRects[10];
-  RK_U16 u16Occlusion[10];
-} OD_EVENT_S;
-
-typedef struct rkEVENT_S {
-  EVENT_TYPE_E type;
-  MOD_ID_E mode_id;
-  union {
-    MD_EVENT_S md_event;
-    OD_EVENT_S stOdEvent;
-  };
-} EVENT_S;
-
-typedef void (*EventCbFunc)(EVENT_S *event);
+typedef void (*EventCbFunc)(RK_VOID *pHandle, RK_VOID *event);
 
 #ifdef __cplusplus
 }

@@ -9,7 +9,7 @@ extern "C" {
 #include "rkmedia_common.h"
 typedef struct rkAO_CHN_ATTR_S {
   RK_CHAR *pcAudioNode;
-  Sample_Format_E enSampleFormat;
+  SAMPLE_FORMAT_E enSampleFormat;
   RK_U32 u32Channels;
   RK_U32 u32SampleRate;
   RK_U32 u32NbSamples;
