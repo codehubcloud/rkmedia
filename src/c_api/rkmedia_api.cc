@@ -3827,7 +3827,7 @@ RK_S32 RK_MPI_VENC_RGN_SetBitMap(VENC_CHN VeChn,
   if (ret)
     ret = -RK_ERR_VENC_NOT_PERM;
 
-  if (rkmedia_osd_data)
+  if (!bIsJpegLight && rkmedia_osd_data)
     free(rkmedia_osd_data);
 
   return ret;
