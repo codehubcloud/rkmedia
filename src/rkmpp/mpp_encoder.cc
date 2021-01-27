@@ -224,7 +224,7 @@ int MPPEncoder::PrepareMppFrame(const std::shared_ptr<MediaBuffer> &input,
     ud_set.count = ud_idx;
     ud_set.datas = ud_datas;
     RKMEDIA_LOGD("MPP Encoder: userdata: ud_set.count:%d, ud_set.datas:%p...\n",
-         ud_set.count, ud_set.datas);
+                 ud_set.count, ud_set.datas);
     mpp_meta_set_ptr(meta, KEY_USER_DATAS, &ud_set);
   }
 
@@ -954,7 +954,6 @@ int MPPEncoder::RgaOsdRegionProcess(ImageBuffer *hw_buffer) {
     return 0;
 
   ImageInfo imgInfo = hw_buffer->GetImageInfo();
-  im_rect pat_rect;
   // ToDo: fmt check and convert
 
   src = wrapbuffer_fd(hw_buffer->GetFD(), imgInfo.width, imgInfo.height,
@@ -964,11 +963,12 @@ int MPPEncoder::RgaOsdRegionProcess(ImageBuffer *hw_buffer) {
       continue;
     pat = wrapbuffer_fd(rga_osd_data[i].data->GetFD(), rga_osd_data[i].width,
                         rga_osd_data[i].height, RK_FORMAT_BGRA_8888);
-    pat_rect.x = rga_osd_data[i].pos_x;
-    pat_rect.y = rga_osd_data[i].pos_y;
-    pat_rect.width = rga_osd_data[i].width;
-    pat_rect.height = rga_osd_data[i].height;
-    STATUS = improcess(src, src, pat, pat_rect, pat_rect, pat_rect,
+    im_rect pat_rect = {0, 0, (int)rga_osd_data[i].width,
+                        (int)rga_osd_data[i].height};
+    im_rect src_rect = {(int)rga_osd_data[i].pos_x, (int)rga_osd_data[i].pos_y,
+                        (int)rga_osd_data[i].width,
+                        (int)rga_osd_data[i].height};
+    STATUS = improcess(src, src, pat, src_rect, src_rect, pat_rect,
                        IM_ALPHA_BLEND_DST_OVER);
     if (STATUS != IM_STATUS_SUCCESS) {
       RKMEDIA_LOGE("[JPEG]: osd: blend failed!\n");
