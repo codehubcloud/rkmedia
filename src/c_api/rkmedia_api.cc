@@ -1934,9 +1934,9 @@ static RK_S32 RkmediaCreateJpegSnapPipeline(RkmediaChannel *VenChn) {
     PARAM_STRING_APPEND_TO(flow_param, KEY_BUFFER_HEIGHT, s32RgaHeight);
     PARAM_STRING_APPEND_TO(flow_param, KEY_BUFFER_VIR_WIDTH, s32RgaVirWidht);
     PARAM_STRING_APPEND_TO(flow_param, KEY_BUFFER_VIR_HEIGHT, s32RgaVirHeight);
-    // enable buffer pool?
-    // PARAM_STRING_APPEND(flow_param, KEY_MEM_TYPE, KEY_MEM_HARDWARE);
-    // PARAM_STRING_APPEND_TO(flow_param, KEY_MEM_CNT, u16BufPoolCnt);
+    // enable buffer pool
+    PARAM_STRING_APPEND(flow_param, KEY_MEM_TYPE, KEY_MEM_HARDWARE);
+    PARAM_STRING_APPEND_TO(flow_param, KEY_MEM_CNT, 2);
 
     std::string filter_param = "";
     ImageRect src_rect = {0, 0, jpeg_width, jpeg_height};
@@ -3544,22 +3544,25 @@ RK_S32 RK_MPI_VENC_DestroyChn(VENC_CHN VeChn) {
     return -RK_ERR_VENC_BUSY;
   }
   RKMEDIA_LOGI("%s: Disable VENC[%d] Start...\n", __func__, VeChn);
-  if (g_venc_chns[VeChn].rkmedia_flow) {
-    if (!g_venc_chns[VeChn].rkmedia_flow_list.empty()) {
-      auto ptrRkmediaFlow = g_venc_chns[VeChn].rkmedia_flow_list.front();
-      g_venc_chns[VeChn].rkmedia_flow->RemoveDownFlow(ptrRkmediaFlow);
-    }
-    g_venc_chns[VeChn].rkmedia_flow.reset();
-  }
-
+  std::shared_ptr<easymedia::Flow> ptrFlowHead = NULL;
   while (!g_venc_chns[VeChn].rkmedia_flow_list.empty()) {
-    auto ptrRkmediaFlow0 = g_venc_chns[VeChn].rkmedia_flow_list.front();
-    g_venc_chns[VeChn].rkmedia_flow_list.pop_front();
+    auto ptrRkmediaFlow0 = g_venc_chns[VeChn].rkmedia_flow_list.back();
+    g_venc_chns[VeChn].rkmedia_flow_list.pop_back();
     if (!g_venc_chns[VeChn].rkmedia_flow_list.empty()) {
-      auto ptrRkmediaFlow1 = g_venc_chns[VeChn].rkmedia_flow_list.front();
-      ptrRkmediaFlow0->RemoveDownFlow(ptrRkmediaFlow1);
+      auto ptrRkmediaFlow1 = g_venc_chns[VeChn].rkmedia_flow_list.back();
+      ptrRkmediaFlow1->RemoveDownFlow(ptrRkmediaFlow0);
+    } else {
+      ptrFlowHead = ptrRkmediaFlow0;
+      break;
     }
     ptrRkmediaFlow0.reset();
+  }
+  if (g_venc_chns[VeChn].rkmedia_flow) {
+    if (ptrFlowHead) {
+      g_venc_chns[VeChn].rkmedia_flow->RemoveDownFlow(ptrFlowHead);
+      ptrFlowHead.reset();
+    }
+    g_venc_chns[VeChn].rkmedia_flow.reset();
   }
   RkmediaChnClearBuffer(&g_venc_chns[VeChn]);
   g_venc_chns[VeChn].status = CHN_STATUS_CLOSED;
