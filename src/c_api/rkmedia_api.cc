@@ -5225,6 +5225,56 @@ RK_S32 RK_MPI_RGA_RGN_SetBitMap(RGA_CHN RgaChn,
   return RK_ERR_SYS_OK;
 }
 
+RK_S32 RK_MPI_RGA_GetChnRegionLuma(RGA_CHN RgaChn,
+                                   const VIDEO_REGION_INFO_S *pstRegionInfo,
+                                   RK_U64 *pu64LumaData, RK_S32 s32MilliSec) {
+  if ((RgaChn < 0) || (RgaChn > RGA_MAX_CHN_NUM))
+    return -RK_ERR_RGA_INVALID_CHNID;
+
+  if (!pstRegionInfo || !pu64LumaData)
+    return -RK_ERR_RGA_ILLEGAL_PARAM;
+
+  g_rga_mtx.lock();
+  if (g_rga_chns[RgaChn].status < CHN_STATUS_OPEN) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_NOTREADY;
+  }
+
+  if (!g_rga_chns[RgaChn].rkmedia_flow) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_BUSY;
+  }
+
+  if (pstRegionInfo->u32RegionNum > REGION_LUMA_MAX) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_ILLEGAL_PARAM;
+  }
+
+  ImageRegionLuma region_luma;
+  memset(&region_luma, 0, sizeof(ImageRegionLuma));
+  region_luma.region_num = pstRegionInfo->u32RegionNum;
+  region_luma.ms = s32MilliSec;
+  for (RK_U32 i = 0; i < region_luma.region_num; i++) {
+    region_luma.region[i].x = pstRegionInfo->pstRegion[i].s32X;
+    region_luma.region[i].y = pstRegionInfo->pstRegion[i].s32Y;
+    region_luma.region[i].w = pstRegionInfo->pstRegion[i].u32Width;
+    region_luma.region[i].h = pstRegionInfo->pstRegion[i].u32Height;
+  }
+  int ret = g_rga_chns[RgaChn].rkmedia_flow->Control(G_RGA_REGION_LUMA,
+                                                     &region_luma);
+  if (ret) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_ILLEGAL_PARAM;
+  }
+
+  memcpy(pu64LumaData, region_luma.luma_data,
+         sizeof(RK_U64) * region_luma.region_num);
+
+  g_rga_mtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
 /********************************************************************
  * ADEC api
  ********************************************************************/
@@ -6289,4 +6339,70 @@ RK_S32 RK_MPI_VMIX_RGN_SetBitMap(VMIX_DEV VmDev, VMIX_CHN VmChn,
   g_vmix_dev[VmDev].VmMtx.unlock();
 
   return RK_ERR_SYS_OK;
+}
+
+RK_S32 _RK_MPI_VMIX_GetChnRegionLuma(VMIX_DEV VmDev, VMIX_CHN VmChn,
+                                     const VIDEO_REGION_INFO_S *pstRegionInfo,
+                                     RK_U64 *pu64LumaData, RK_S32 s32MilliSec,
+                                     RK_S32 offset) {
+  if ((VmDev < 0) || (VmDev > VMIX_MAX_DEV_NUM))
+    return -RK_ERR_VMIX_INVALID_DEVID;
+
+  if ((VmChn < 0) || (VmChn > VMIX_MAX_CHN_NUM))
+    return -RK_ERR_VMIX_INVALID_CHNID;
+
+  if (!pstRegionInfo || !pu64LumaData)
+    return -RK_ERR_VMIX_ILLEGAL_PARAM;
+
+  g_vmix_dev[VmDev].VmMtx.lock();
+  if (g_vmix_dev[VmDev].VmChns[VmChn].status < CHN_STATUS_OPEN) {
+    g_vmix_dev[VmDev].VmMtx.unlock();
+    return -RK_ERR_VMIX_NOTOPEN;
+  }
+
+  if (pstRegionInfo->u32RegionNum > REGION_LUMA_MAX) {
+    g_vmix_dev[VmDev].VmMtx.unlock();
+    return -RK_ERR_VMIX_ILLEGAL_PARAM;
+  }
+
+  ImageRegionLuma region_luma;
+  memset(&region_luma, 0, sizeof(ImageRegionLuma));
+  region_luma.priv = VmChn;
+  region_luma.region_num = pstRegionInfo->u32RegionNum;
+  region_luma.ms = s32MilliSec;
+  region_luma.offset = offset;
+  for (RK_U32 i = 0; i < region_luma.region_num; i++) {
+    region_luma.region[i].x = pstRegionInfo->pstRegion[i].s32X;
+    region_luma.region[i].y = pstRegionInfo->pstRegion[i].s32Y;
+    region_luma.region[i].w = pstRegionInfo->pstRegion[i].u32Width;
+    region_luma.region[i].h = pstRegionInfo->pstRegion[i].u32Height;
+  }
+  int ret = g_vmix_dev[VmDev].rkmedia_flow->Control(G_RGA_REGION_LUMA,
+                                                    &region_luma);
+  if (ret) {
+    g_vmix_dev[VmDev].VmMtx.unlock();
+    return -RK_ERR_VMIX_ILLEGAL_PARAM;
+  }
+
+  memcpy(pu64LumaData, region_luma.luma_data,
+         sizeof(RK_U64) * region_luma.region_num);
+
+  g_vmix_dev[VmDev].VmMtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_VMIX_GetChnRegionLuma(VMIX_DEV VmDev, VMIX_CHN VmChn,
+                                    const VIDEO_REGION_INFO_S *pstRegionInfo,
+                                    RK_U64 *pu64LumaData, RK_S32 s32MilliSec) {
+  return _RK_MPI_VMIX_GetChnRegionLuma(VmDev, VmChn, pstRegionInfo,
+                                       pu64LumaData, s32MilliSec, 1);
+}
+
+RK_S32 RK_MPI_VMIX_GetRegionLuma(VMIX_DEV VmDev,
+                                 const VIDEO_REGION_INFO_S *pstRegionInfo,
+                                 RK_U64 *pu64LumaData, RK_S32 s32MilliSec) {
+  return _RK_MPI_VMIX_GetChnRegionLuma(VmDev, g_vmix_dev[VmDev].u16RefCnt - 1,
+                                       pstRegionInfo, pu64LumaData,
+                                       s32MilliSec, 0);
 }

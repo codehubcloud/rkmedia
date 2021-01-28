@@ -234,6 +234,9 @@ _CAPI RK_S32 RK_MPI_RGA_GetChnAttr(RGA_CHN RgaChn, RGA_ATTR_S *pstAttr);
 _CAPI RK_S32 RK_MPI_RGA_RGN_SetBitMap(RGA_CHN RgaChn,
                                       const OSD_REGION_INFO_S *pstRgnInfo,
                                       const BITMAP_S *pstBitmap);
+_CAPI RK_S32 RK_MPI_RGA_GetChnRegionLuma(RGA_CHN RgaChn,
+                                         const VIDEO_REGION_INFO_S *pstRegionInfo,
+                                         RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
 
 /********************************************************************
  * Adec api
@@ -271,6 +274,12 @@ _CAPI RK_S32 RK_MPI_VMIX_HideChn(VMIX_DEV VmDev, VMIX_CHN VmChn);
 _CAPI RK_S32 RK_MPI_VMIX_RGN_SetBitMap(VMIX_DEV VmDev, VMIX_CHN VmChn,
                                        const OSD_REGION_INFO_S *pstRgnInfo,
                                        const BITMAP_S *pstBitmap);
+_CAPI RK_S32 RK_MPI_VMIX_GetRegionLuma(VMIX_DEV VmDev,
+                                       const VIDEO_REGION_INFO_S *pstRegionInfo,
+                                       RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
+_CAPI RK_S32 RK_MPI_VMIX_GetChnRegionLuma(VMIX_DEV VmDev, VMIX_CHN VmChn,
+                                          const VIDEO_REGION_INFO_S *pstRegionInfo,
+                                          RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
 
 /********************************************************************
  * MUXER api
@@ -287,5 +296,4 @@ _CAPI RK_S32 RK_MPI_MUXER_StreamStop(MUXER_CHN VmChn);
 #ifdef __cplusplus
 }
 #endif
-
 #endif //__RKMEDIA_API_

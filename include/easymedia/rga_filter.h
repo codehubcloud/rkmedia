@@ -45,12 +45,15 @@ private:
   std::vector<ImageBorder> lines;
   int hide;
   std::map<std::string, OsdInfo> osds;
+  std::mutex luma_mutex;
+  std::condition_variable luma_cond;
+  ImageRegionLuma region_luma;
 };
 
 int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
              std::vector<ImageBorder> &lines, std::map<std::string, OsdInfo> osds,
-             ImageRect *src_rect = nullptr, ImageRect *dst_rect = nullptr,
-             int rotate = 0, int hide = 0);
+             ImageRegionLuma *region_luma, ImageRect *src_rect = nullptr,
+             ImageRect *dst_rect = nullptr, int rotate = 0, int hide = 0);
 
 } // namespace easymedia
 

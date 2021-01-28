@@ -449,6 +449,20 @@ int main(int argc, char *argv[]) {
     usleep(1000000);
     RK_MPI_VMIX_ShowChn(0, 0);
     usleep(1000000);
+
+    /* test channel region */
+    RECT_S stRects[2] = {{0, 0, 128, 128}, {128, 128, 128, 128}};
+    VIDEO_REGION_INFO_S stVideoRgn;
+    memset(&stVideoRgn, 0, sizeof(VIDEO_REGION_INFO_S));
+    stVideoRgn.pstRegion = stRects;
+    stVideoRgn.u32RegionNum = 2;
+    RK_U64 u64LumaData[2];
+    for (RK_U16 i = 0; i < 8; i++) {
+      RK_MPI_VMIX_GetChnRegionLuma(0, i, &stVideoRgn, u64LumaData, 100);
+      printf("Chn %u: LumaData %llu, %llu\n",
+             i, u64LumaData[0], u64LumaData[1]);
+    }
+
     dvr_unbind(input, ARRAY_ELEMS(dvr8), ARRAY_ELEMS(area_2x4));
 
     /* display 4 area */

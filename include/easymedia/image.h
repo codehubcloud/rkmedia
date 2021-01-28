@@ -66,6 +66,16 @@ typedef struct {
   PixelFormat pix_fmt;
 } ImageOsd;
 
+#define REGION_LUMA_MAX 64
+typedef struct {
+  int priv;
+  unsigned int region_num;
+  ImageRect region[REGION_LUMA_MAX];
+  unsigned long long luma_data[REGION_LUMA_MAX];
+  int ms;
+  int offset;
+} ImageRegionLuma;
+
 #ifdef __cplusplus
 }
 #endif

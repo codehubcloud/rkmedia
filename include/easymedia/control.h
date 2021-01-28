@@ -178,6 +178,7 @@ enum {
   S_RGA_HIDE,
   S_RGA_OSD_INFO,
   G_RGA_OSD_INFO,
+  G_RGA_REGION_LUMA,
 
 };
 

@@ -33,6 +33,12 @@ public:
       void *arg = va_arg(vl, void *);
       va_end(vl);
       switch (request) {
+      case G_RGA_REGION_LUMA: {
+        ImageRegionLuma *p = (ImageRegionLuma *)arg;
+        if (p->priv == i)
+          ret |= filter->IoCtrl(request, arg);
+        break;
+      }
       case S_RGA_OSD_INFO: {
         ImageOsd *osd = (ImageOsd *)arg;
         if (osd->priv == i)
