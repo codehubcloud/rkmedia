@@ -21,10 +21,12 @@
 #define HEIGHT 1280
 
 typedef struct {
+  int id;
   char *input_video;
   int input_width;
   int input_height;
   IMAGE_TYPE_E input_type;
+  pthread_t thread;
 } stDvr;
 
 RK_U32 u32DispWidth = WIDTH;
@@ -33,14 +35,14 @@ RK_U32 u32DispHeight = HEIGHT;
 RK_U16 input[8];
 
 stDvr dvr8[8] = {
-    {"/dev/video30", 1920, 1080, IMAGE_TYPE_NV12},
-    {"/dev/video31", 1920, 1080, IMAGE_TYPE_NV12},
-    {"/dev/video32", 1920, 1080, IMAGE_TYPE_NV12},
-    {"/dev/video33", 1920, 1080, IMAGE_TYPE_NV12},
-    {"/dev/video37", 1920, 1080, IMAGE_TYPE_NV12},
-    {"/dev/video38", 1920, 1080, IMAGE_TYPE_NV12},
-    {"/dev/video39", 1920, 1080, IMAGE_TYPE_NV12},
-    {"/dev/video40", 1920, 1080, IMAGE_TYPE_NV12},
+    {0, "/dev/video30", 1920, 1080, IMAGE_TYPE_NV12, 0},
+    {1, "/dev/video31", 1920, 1080, IMAGE_TYPE_NV12, 0},
+    {2, "/dev/video32", 1920, 1080, IMAGE_TYPE_NV12, 0},
+    {3, "/dev/video33", 1920, 1080, IMAGE_TYPE_NV12, 0},
+    {4, "/dev/video37", 1920, 1080, IMAGE_TYPE_NV12, 0},
+    {5, "/dev/video38", 1920, 1080, IMAGE_TYPE_NV12, 0},
+    {6, "/dev/video39", 1920, 1080, IMAGE_TYPE_NV12, 0},
+    {7, "/dev/video40", 1920, 1080, IMAGE_TYPE_NV12, 0},
 };
 
 RECT_S area_2x4[8] = {
@@ -78,6 +80,31 @@ static void sigterm_handler(int sig) {
   quit = true;
 }
 
+static void *GetMediaBuffer(void *arg) {
+  stDvr *dvr = (stDvr *)arg;
+
+  MEDIA_BUFFER mb = NULL;
+  while (!quit) {
+    mb = RK_MPI_SYS_GetMediaBuffer(RK_ID_VENC, dvr->id, -1);
+    if (!mb) {
+      printf("RK_MPI_SYS_GetMediaBuffer get null buffer!\n");
+      break;
+    }
+
+#if 0
+    printf("%s: Get packet:ptr:%p, fd:%d, size:%zu, mode:%d, channel:%d, "
+           "timestamp:%lld\n",
+           dvr->input_video, RK_MPI_MB_GetPtr(mb), RK_MPI_MB_GetFD(mb),
+           RK_MPI_MB_GetSize(mb), RK_MPI_MB_GetModeID(mb),
+           RK_MPI_MB_GetChannelID(mb), RK_MPI_MB_GetTimestamp(mb));
+#endif
+
+    RK_MPI_MB_ReleaseBuffer(mb);
+  }
+
+  return NULL;
+}
+
 static int dvr_enable(stDvr *dvr, RK_U16 dvr_num) {
   int ret = 0;
 
@@ -97,6 +124,49 @@ static int dvr_enable(stDvr *dvr, RK_U16 dvr_num) {
     ret |= RK_MPI_VI_EnableChn(0, i);
     if (ret) {
       printf("Create vi[%d] failed! ret=%d\n", i, ret);
+      return -1;
+    }
+
+    RK_U32 u32Width = dvr[i].input_width;
+    RK_U32 u32Height = dvr[i].input_height;
+    RK_U32 u32Fps = 15;
+    VENC_CHN_ATTR_S venc_chn_attr = {0};
+    venc_chn_attr.stVencAttr.u32PicWidth = u32Width;
+    venc_chn_attr.stVencAttr.u32PicHeight = u32Height;
+    venc_chn_attr.stVencAttr.u32VirWidth = u32Width;
+    venc_chn_attr.stVencAttr.u32VirHeight = u32Height;
+    venc_chn_attr.stVencAttr.imageType = dvr[i].input_type;
+    venc_chn_attr.stVencAttr.enType = RK_CODEC_TYPE_H264;
+    venc_chn_attr.stVencAttr.u32Profile = 77;
+    venc_chn_attr.stRcAttr.enRcMode = VENC_RC_MODE_H264CBR;
+    venc_chn_attr.stRcAttr.stH264Cbr.u32Gop = 2 * u32Fps;
+    venc_chn_attr.stRcAttr.stH264Cbr.u32BitRate = u32Width * u32Height;
+    venc_chn_attr.stRcAttr.stH264Cbr.fr32DstFrameRateDen = 1;
+    venc_chn_attr.stRcAttr.stH264Cbr.fr32DstFrameRateNum = u32Fps;
+    venc_chn_attr.stRcAttr.stH264Cbr.u32SrcFrameRateDen = 1;
+    venc_chn_attr.stRcAttr.stH264Cbr.u32SrcFrameRateNum = u32Fps;
+    ret = RK_MPI_VENC_CreateChn(i, &venc_chn_attr);
+    if (ret) {
+      printf("ERROR: Create venc failed!\n");
+      return -1;
+    }
+
+    MPP_CHN_S stSrcChn;
+    stSrcChn.enModId = RK_ID_VI;
+    stSrcChn.s32DevId = 0;
+    stSrcChn.s32ChnId = i;
+    MPP_CHN_S stDestChn;
+    stDestChn.enModId = RK_ID_VENC;
+    stDestChn.s32DevId = 0;
+    stDestChn.s32ChnId = i;
+    ret = RK_MPI_SYS_Bind(&stSrcChn, &stDestChn);
+    if (ret) {
+      printf("ERROR: Bind VI[%d] and VENC[%d] error! ret=%d\n", i, i, ret);
+      return -1;
+    }
+
+    if (pthread_create(&dvr[i].thread, NULL, GetMediaBuffer, &dvr[i])) {
+      printf("ERROR: create dvr %d thread error!\n", i);
       return -1;
     }
   }
@@ -235,9 +305,29 @@ static void dvr_unbind(RK_U16 *in, RK_U16 dvr_num, RK_U16 area_num) {
   }
 }
 
-static void dvr_disable(RK_U16 dvr_num) {
+static void dvr_disable(stDvr *dvr, RK_U16 dvr_num) {
   int ret;
   for (RK_U16 i = 0; i < dvr_num; i++) {
+    if (dvr[i].thread)
+      pthread_join(dvr[i].thread, NULL);
+  }
+  for (RK_U16 i = 0; i < dvr_num; i++) {
+    MPP_CHN_S stSrcChn;
+    stSrcChn.enModId = RK_ID_VI;
+    stSrcChn.s32DevId = 0;
+    stSrcChn.s32ChnId = i;
+    MPP_CHN_S stDestChn;
+    stDestChn.enModId = RK_ID_VENC;
+    stDestChn.s32DevId = 0;
+    stDestChn.s32ChnId = i;
+    ret = RK_MPI_SYS_UnBind(&stSrcChn, &stDestChn);
+    if (ret)
+      printf("ERROR: UnBind VI[%d] and VENC[%d] error! ret=%d\n", i, i, ret);
+
+    ret = RK_MPI_VENC_DestroyChn(i);
+    if (ret)
+      printf("ERROR: Destroy VENC[%d] error! ret=%d\n", i, ret);
+
     ret = RK_MPI_VI_DisableChn(0, i);
     if (ret)
       printf("Disable VI[%d] failed! ret=%d\n", i, ret);
@@ -305,7 +395,7 @@ int main(int argc, char *argv[]) {
     dvr_unbind(input, ARRAY_ELEMS(dvr8), ARRAY_ELEMS(area_2x2));
   }
 
-  dvr_disable(ARRAY_ELEMS(dvr8));
+  dvr_disable(dvr8, ARRAY_ELEMS(dvr8));
 
   ret = RK_MPI_VO_DestroyChn(0);
   if (ret)
