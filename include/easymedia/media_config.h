@@ -77,9 +77,11 @@ typedef struct {
 #define OSD_REGIONS_CNT 8
 
 typedef enum {
-  REGION_TYPE_OVERLAY = 0, // overlay with alpha
-  REGION_TYPE_COVER,       // cover
-  REGION_TYPE_MOSAIC,      // mosaic
+  REGION_TYPE_OVERLAY = 0, // overlay with alpha by mpp
+  REGION_TYPE_COVER,       // cover by mpp
+  REGION_TYPE_MOSAIC,      // mosaic by mpp
+  REGION_TYPE_OVERLAY_EX,  // overlay ex by rga
+  REGION_TYPE_COVER_EX,    // cover ex by rga
 } REGION_TYPE;
 
 typedef struct {

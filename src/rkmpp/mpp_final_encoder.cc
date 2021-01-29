@@ -485,7 +485,7 @@ bool MPPMJPEGConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
     iconfig.image_info.vir_width = vid_cfg->vir_width;
     iconfig.image_info.vir_height = vid_cfg->vir_height;
   }
-#ifdef JPEG_RGA_OSD_ENABLE
+#ifdef RGA_OSD_ENABLE
   else if (change & VideoEncoder::kOSDDataChange) {
     // type: OsdRegionData*
     RKMEDIA_LOGD("MPP Encoder[JPEG]: config osd regions\n");
@@ -498,11 +498,13 @@ bool MPPMJPEGConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
       return false;
     }
     OsdRegionData *newRegion = (OsdRegionData *)val->GetPtr();
-
-    if (mpp_enc.RgaOsdRegionSet(newRegion))
-      return false;
+    if (newRegion->region_type == REGION_TYPE_OVERLAY_EX ||
+        newRegion->region_type == REGION_TYPE_COVER_EX) {
+      if (mpp_enc.RgaOsdRegionSet(newRegion))
+        return false;
+    }
   }
-#endif // JPEG_RGA_OSD_ENABLE
+#endif // RGA_OSD_ENABLE
   else {
     RKMEDIA_LOGI("MPP Encoder[JPEG]: Unsupport request change 0x%08x!\n",
                  change);
@@ -1360,21 +1362,41 @@ bool MPPCommonConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
       RKMEDIA_LOGE("MPP Encoder: set gop mode failed!\n");
       return false;
     }
-  }
-#ifdef MPP_SUPPORT_HW_OSD
-  else if (change & VideoEncoder::kOSDDataChange) {
+  } else if (change & VideoEncoder::kOSDDataChange) {
     // type: OsdRegionData*
     RKMEDIA_LOGD("MPP Encoder: config osd regions\n");
     if (val->GetSize() < sizeof(OsdRegionData)) {
       RKMEDIA_LOGE("MPP Encoder: palette buff should be OsdRegionData type\n");
       return false;
     }
-    OsdRegionData *param = (OsdRegionData *)val->GetPtr();
-    if (mpp_enc.OsdRegionSet(param)) {
-      RKMEDIA_LOGE("MPP Encoder: set osd regions error!\n");
+    if (!val->GetPtr()) {
+      RKMEDIA_LOGE("MPP Encoder: osd data is nullptr\n");
       return false;
     }
-  } else if (change & VideoEncoder::kOSDPltChange) {
+#ifdef MPP_SUPPORT_HW_OSD
+    OsdRegionData *param = (OsdRegionData *)val->GetPtr();
+    if (param->region_type == REGION_TYPE_OVERLAY ||
+        param->region_type == REGION_TYPE_COVER ||
+        param->region_type == REGION_TYPE_MOSAIC) {
+      if (mpp_enc.OsdRegionSet(param)) {
+        RKMEDIA_LOGE("MPP Encoder: set osd regions error!\n");
+        return false;
+      }
+    }
+#endif
+#ifdef RGA_OSD_ENABLE
+    OsdRegionData *newRegion = (OsdRegionData *)val->GetPtr();
+    if (newRegion->region_type == REGION_TYPE_OVERLAY_EX ||
+        newRegion->region_type == REGION_TYPE_COVER_EX) {
+      if (mpp_enc.RgaOsdRegionSet(newRegion)) {
+        RKMEDIA_LOGE("MPP Encoder: set rga osd regions error!\n");
+        return false;
+      }
+    }
+#endif
+  }
+#ifdef MPP_SUPPORT_HW_OSD
+  else if (change & VideoEncoder::kOSDPltChange) {
     // type: 265 * U32 array.
     RKMEDIA_LOGI("MPP Encoder: config osd palette\n");
     if (val->GetSize() < (sizeof(int) * 4)) {

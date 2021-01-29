@@ -151,6 +151,9 @@ _CAPI RK_S32 RK_MPI_VENC_RGN_SetBitMap(VENC_CHN VencChn,
 _CAPI RK_S32 RK_MPI_VENC_RGN_SetCover(VENC_CHN VencChn,
                                       const OSD_REGION_INFO_S *pstRgnInfo,
                                       const COVER_INFO_S *pstCoverInfo);
+_CAPI RK_S32 RK_MPI_VENC_RGN_SetCoverEx(VENC_CHN VencChn,
+                                        const OSD_REGION_INFO_S *pstRgnInfo,
+                                        const COVER_INFO_S *pstCoverInfo);
 _CAPI RK_S32 RK_MPI_VENC_RGN_SetPaletteId(
     VENC_CHN VencChn, const OSD_REGION_INFO_S *pstRgnInfo,
     const OSD_COLOR_PALETTE_BUF_S *pstColPalBuf);
@@ -234,9 +237,9 @@ _CAPI RK_S32 RK_MPI_RGA_GetChnAttr(RGA_CHN RgaChn, RGA_ATTR_S *pstAttr);
 _CAPI RK_S32 RK_MPI_RGA_RGN_SetBitMap(RGA_CHN RgaChn,
                                       const OSD_REGION_INFO_S *pstRgnInfo,
                                       const BITMAP_S *pstBitmap);
-_CAPI RK_S32 RK_MPI_RGA_GetChnRegionLuma(RGA_CHN RgaChn,
-                                         const VIDEO_REGION_INFO_S *pstRegionInfo,
-                                         RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
+_CAPI RK_S32 RK_MPI_RGA_GetChnRegionLuma(
+    RGA_CHN RgaChn, const VIDEO_REGION_INFO_S *pstRegionInfo,
+    RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
 
 /********************************************************************
  * Adec api
@@ -276,10 +279,11 @@ _CAPI RK_S32 RK_MPI_VMIX_RGN_SetBitMap(VMIX_DEV VmDev, VMIX_CHN VmChn,
                                        const BITMAP_S *pstBitmap);
 _CAPI RK_S32 RK_MPI_VMIX_GetRegionLuma(VMIX_DEV VmDev,
                                        const VIDEO_REGION_INFO_S *pstRegionInfo,
-                                       RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
-_CAPI RK_S32 RK_MPI_VMIX_GetChnRegionLuma(VMIX_DEV VmDev, VMIX_CHN VmChn,
-                                          const VIDEO_REGION_INFO_S *pstRegionInfo,
-                                          RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
+                                       RK_U64 *pu64LumaData,
+                                       RK_S32 s32MilliSec);
+_CAPI RK_S32 RK_MPI_VMIX_GetChnRegionLuma(
+    VMIX_DEV VmDev, VMIX_CHN VmChn, const VIDEO_REGION_INFO_S *pstRegionInfo,
+    RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
 
 /********************************************************************
  * MUXER api

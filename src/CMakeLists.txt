@@ -24,7 +24,7 @@ if(RKMPP)
       add_definitions(-DMPP_SUPPORT_HW_OSD)
     endif()
     if(RKRGA)
-      add_definitions(-DJPEG_RGA_OSD_ENABLE)
+      add_definitions(-DRGA_OSD_ENABLE)
     endif()
   endif()
 

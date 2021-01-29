@@ -11,10 +11,10 @@
 
 #include <memory>
 
-#ifdef JPEG_RGA_OSD_ENABLE
+#ifdef RGA_OSD_ENABLE
 #include <rga/im2d.h>
 #include <rga/rga.h>
-#endif // JPEG_RGA_OSD_ENABLE
+#endif // RGA_OSD_ENABLE
 
 #include "buffer.h"
 #include "utils.h"
@@ -37,7 +37,7 @@ MPPEncoder::MPPEncoder()
   osd_buf_grp = NULL;
 #endif
 
-#ifdef JPEG_RGA_OSD_ENABLE
+#ifdef RGA_OSD_ENABLE
   // reset jpeg osd data.
   for (int i = 0; i < OSD_REGIONS_CNT; i++) {
     rga_osd_data[i].data.reset();
@@ -47,7 +47,7 @@ MPPEncoder::MPPEncoder()
     rga_osd_data[i].height = 0;
     rga_osd_data[i].enable = 0;
     rga_osd_data[i].inverse = 0;
-    rga_osd_data[i].region_type = REGION_TYPE_OVERLAY;
+    rga_osd_data[i].region_type = REGION_TYPE_OVERLAY_EX;
     rga_osd_data[i].cover_color = 0;
   }
   rga_osd_cnt = 0;
@@ -71,7 +71,7 @@ MPPEncoder::~MPPEncoder() {
   }
 #endif
 
-#ifdef JPEG_RGA_OSD_ENABLE
+#ifdef RGA_OSD_ENABLE
   // reset jpeg osd data.
   for (int i = 0; i < OSD_REGIONS_CNT; i++)
     rga_osd_data[i].data.reset();
@@ -189,7 +189,7 @@ int MPPEncoder::PrepareMppFrame(const std::shared_ptr<MediaBuffer> &input,
   }
 #endif // MPP_SUPPORT_HW_OSD
 
-#ifdef JPEG_RGA_OSD_ENABLE
+#ifdef RGA_OSD_ENABLE
   if (rga_osd_cnt > 0)
     RgaOsdRegionProcess(hw_buffer);
 #endif
@@ -839,7 +839,7 @@ int MPPEncoder::OsdRegionGet(OsdRegionData *rdata) {
 }
 #endif // MPP_SUPPORT_HW_OSD
 
-#ifdef JPEG_RGA_OSD_ENABLE
+#ifdef RGA_OSD_ENABLE
 #if 0
 static void OsdDummpRgaRegions(OsdRegionData *rdata) {
   if (!rdata)
@@ -903,7 +903,7 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
     return -EINVAL;
   }
 
-  if (rdata->enable && rdata->region_type == REGION_TYPE_OVERLAY &&
+  if (rdata->enable && rdata->region_type == REGION_TYPE_OVERLAY_EX &&
       !rdata->buffer) {
     RKMEDIA_LOGE("MPP Encoder[JPEG]: invalid region data");
     return -EINVAL;
@@ -922,7 +922,7 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
     return 0;
   }
 
-  if (rdata->region_type == REGION_TYPE_OVERLAY) {
+  if (rdata->region_type == REGION_TYPE_OVERLAY_EX) {
     int total_size = rdata->width * rdata->height * 4; // rgab8888
     rga_osd_data[rid].data =
         MediaBuffer::Alloc(total_size, MediaBuffer::MemType::MEM_HARD_WARE);
@@ -1005,7 +1005,7 @@ int MPPEncoder::RgaOsdRegionProcess(ImageBuffer *hw_buffer) {
                         (int)rga_osd_data[i].width,
                         (int)rga_osd_data[i].height};
 
-    if (rga_osd_data[i].region_type == REGION_TYPE_OVERLAY) {
+    if (rga_osd_data[i].region_type == REGION_TYPE_OVERLAY_EX) {
       pat = wrapbuffer_fd(rga_osd_data[i].data->GetFD(), rga_osd_data[i].width,
                           rga_osd_data[i].height, RK_FORMAT_BGRA_8888);
       im_rect pat_rect = {0, 0, (int)rga_osd_data[i].width,
@@ -1016,7 +1016,7 @@ int MPPEncoder::RgaOsdRegionProcess(ImageBuffer *hw_buffer) {
         RKMEDIA_LOGE("[JPEG]: osd: blend failed!\n");
         break;
       }
-    } else if (rga_osd_data[i].region_type == REGION_TYPE_COVER) {
+    } else if (rga_osd_data[i].region_type == REGION_TYPE_COVER_EX) {
       STATUS = imfill(src, src_rect, ARGBTOABGR(rga_osd_data[i].cover_color));
       if (STATUS != IM_STATUS_SUCCESS) {
         RKMEDIA_LOGE("[JPEG]: osd: fill color failed!\n");
@@ -1027,7 +1027,7 @@ int MPPEncoder::RgaOsdRegionProcess(ImageBuffer *hw_buffer) {
 
   return 0;
 }
-#endif // JPEG_RGA_OSD_ENABLE
+#endif // RGA_OSD_ENABLE
 
 int MPPEncoder::RoiUpdateRegions(EncROIRegion *regions, int region_cnt) {
   if (!regions || region_cnt == 0) {

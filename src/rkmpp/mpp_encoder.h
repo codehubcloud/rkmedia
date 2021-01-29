@@ -12,7 +12,7 @@
 
 namespace easymedia {
 
-#ifdef JPEG_RGA_OSD_ENABLE
+#ifdef RGA_OSD_ENABLE
 typedef struct RgaOsdData_ {
   std::shared_ptr<MediaBuffer> data;
   uint32_t pos_x;
@@ -24,7 +24,7 @@ typedef struct RgaOsdData_ {
   REGION_TYPE region_type;
   uint32_t cover_color;
 } RgaOsdData;
-#endif // JPEG_RGA_OSD_ENABLE
+#endif // RGA_OSD_ENABLE
 
 // A encoder which call the mpp interface directly.
 // Mpp is always video process module.
@@ -58,7 +58,7 @@ public:
   int OsdRegionGet(OsdRegionData *region_data);
 #endif
 
-#ifdef JPEG_RGA_OSD_ENABLE
+#ifdef RGA_OSD_ENABLE
   int RgaOsdRegionSet(OsdRegionData *rdata);
   int RgaOsdRegionProcess(ImageBuffer *hw_buffer);
 #endif
@@ -115,10 +115,10 @@ private:
   MppEncOSDData osd_data;
 #endif // MPP_SUPPORT_HW_OSD
 
-#ifdef JPEG_RGA_OSD_ENABLE
+#ifdef RGA_OSD_ENABLE
   RgaOsdData rga_osd_data[OSD_REGIONS_CNT];
   int rga_osd_cnt;
-#endif // JPEG_RGA_OSD_ENABLE
+#endif // RGA_OSD_ENABLE
 
   // for roi regions config.
   MppEncROICfg roi_cfg;
