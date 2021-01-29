@@ -984,7 +984,7 @@ static void FlowEventCallback(void *handle, void *data) {
       stMdEvent.stRects[i].s32X = (RK_S32)rkmedia_md_info[i].x;
       stMdEvent.stRects[i].s32Y = (RK_S32)rkmedia_md_info[i].y;
       stMdEvent.stRects[i].u32Width = (RK_U32)rkmedia_md_info[i].w;
-      stMdEvent.stRects[i].u32Width = (RK_U32)rkmedia_md_info[i].h;
+      stMdEvent.stRects[i].u32Height = (RK_U32)rkmedia_md_info[i].h;
     }
     target_chn->event_cb(target_chn->event_handle, &stMdEvent);
   } break;
