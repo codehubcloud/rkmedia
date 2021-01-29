@@ -71,7 +71,8 @@ RECT_S area_2x2[4] = {
 };
 
 RECT_S line_2x2[2] = {
-    {0, HEIGHT / 2, WIDTH, 2}, {WIDTH / 2, 0, 2, HEIGHT},
+    {0, HEIGHT / 2, WIDTH, 2},
+    {WIDTH / 2, 0, 2, HEIGHT},
 };
 
 static MEDIA_BUFFER osd_mb[2];
@@ -195,8 +196,8 @@ static int dvr_bind(RK_U16 *in, stDvr *dvr, RK_U16 dvr_num, RECT_S *area,
     stDevInfo.stChnInfo[i].stOutRect.u32Width = area[i].u32Width;
     stDevInfo.stChnInfo[i].stOutRect.u32Height = area[i].u32Height;
     printf("#CHN[%d]:IN<0,0,%d,%d> --> Out<%d,%d,%d,%d>\n", i,
-           dvr[in[i]].input_width, dvr[in[i]].input_height, area[i].s32X, area[i].s32Y,
-           area[i].u32Width, area[i].u32Height);
+           dvr[in[i]].input_width, dvr[in[i]].input_height, area[i].s32X,
+           area[i].s32Y, area[i].u32Width, area[i].u32Height);
     stDevInfo.u16ChnCnt++;
   }
 
@@ -229,6 +230,19 @@ static int dvr_bind(RK_U16 *in, stDvr *dvr, RK_U16 dvr_num, RECT_S *area,
     printf("Set VM[0] line info failed! ret=%d\n", ret);
     return -1;
   }
+
+  /* test rgn cover */
+  COVER_INFO_S CoverInfo;
+  OSD_REGION_INFO_S RngInfo;
+  memset(&CoverInfo, 0, sizeof(CoverInfo));
+  memset(&RngInfo, 0, sizeof(RngInfo));
+  CoverInfo.enPixelFormat = PIXEL_FORMAT_ARGB_8888;
+  CoverInfo.u32Color = 0xFFFF0000; // blue
+  RngInfo.u32PosX = 0;
+  RngInfo.u32PosY = 0;
+  RngInfo.u32Width = 100;
+  RngInfo.u32Height = 100;
+  RK_MPI_VMIX_RGN_SetCover(0, 1, &RngInfo, &CoverInfo);
 
   MPP_CHN_S stSrcChn = {0};
   MPP_CHN_S stDestChn = {0};
@@ -351,7 +365,7 @@ void *osd_thread(void *arg) {
     else
       color = 0x80FF0000; // half transparent, red
     mb = osd_mb[index];
-    ptr = (char*)RK_MPI_MB_GetPtr(mb);
+    ptr = (char *)RK_MPI_MB_GetPtr(mb);
     memset(ptr, 0, RK_MPI_MB_GetSize(mb));
     for (RK_U32 j = 0; j < u32DispHeight; j++) {
       for (RK_U32 i = 0; i < u32DispWidth; i++) {
@@ -459,8 +473,8 @@ int main(int argc, char *argv[]) {
     RK_U64 u64LumaData[2];
     for (RK_U16 i = 0; i < 8; i++) {
       RK_MPI_VMIX_GetChnRegionLuma(0, i, &stVideoRgn, u64LumaData, 100);
-      printf("Chn %u: LumaData %llu, %llu\n",
-             i, u64LumaData[0], u64LumaData[1]);
+      printf("Chn %u: LumaData %llu, %llu\n", i, u64LumaData[0],
+             u64LumaData[1]);
     }
 
     dvr_unbind(input, ARRAY_ELEMS(dvr8), ARRAY_ELEMS(area_2x4));

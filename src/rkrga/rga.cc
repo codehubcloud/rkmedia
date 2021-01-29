@@ -177,126 +177,126 @@ int RgaFilter::IoCtrl(unsigned long int request, ...) {
   va_end(vl);
 
   if (!arg) {
-    RKMEDIA_LOGE("Invalid IoCtrl args(request:%ld, args:NULL)\n",
-                 request);
+    RKMEDIA_LOGE("Invalid IoCtrl args(request:%ld, args:NULL)\n", request);
     return -1;
   }
 
   switch (request) {
-    case S_RGA_CFG: {
-      RgaConfig *new_rga_cfg = (RgaConfig *)arg;
-      ImageRect *new_src_rect = &(new_rga_cfg->src_rect);
-      ImageRect *new_dst_rect = &(new_rga_cfg->dst_rect);
-      int new_rotation = new_rga_cfg->rotation;
-      if (rga_rect_check(new_src_rect, (int)src_max_width, (int)src_max_height) ||
-          rga_rect_check(new_dst_rect, (int)src_max_width, (int)src_max_height)) {
-        RKMEDIA_LOGE("IoCtrl: Invalid srcRect:<%d,%d,%d,%d> or dstRect:<%d,%d,%d,%d>\n",
-                     new_src_rect->x, new_src_rect->y, new_src_rect->w, new_src_rect->h,
-                     new_dst_rect->x, new_dst_rect->y, new_dst_rect->w, new_dst_rect->h);
-        ret = -1;
-        break;
-      }
-
-      if ((new_rotation != 0) && (new_rotation != 90) &&
-          (new_rotation != 180) && (new_rotation != 270)) {
-        RKMEDIA_LOGE("IoCtrl: Invalid rotation:%d\n", new_rotation);
-        ret = -1;
-        break;
-      }
-
-      param_mtx.lock();
-      vec_rect[0].x = new_src_rect->x;
-      vec_rect[0].y = new_src_rect->y;
-      vec_rect[0].w = new_src_rect->w;
-      vec_rect[0].h = new_src_rect->h;
-      vec_rect[1].x = new_dst_rect->x;
-      vec_rect[1].y = new_dst_rect->y;
-      vec_rect[1].w = new_dst_rect->w;
-      vec_rect[1].h = new_dst_rect->h;
-      rotate = new_rotation;
-      param_mtx.unlock();
-      break;
-    }
-    case G_RGA_CFG: {
-      RgaConfig *rd_rga_cfg = (RgaConfig *)arg;
-      ImageRect *rd_src_rect = &(rd_rga_cfg->src_rect);
-      ImageRect *rd_dst_rect = &(rd_rga_cfg->dst_rect);
-      int *rd_rotation = &(rd_rga_cfg->rotation);
-
-      param_mtx.lock();
-      rd_src_rect->x = vec_rect[0].x;
-      rd_src_rect->y = vec_rect[0].y;
-      rd_src_rect->w = vec_rect[0].w;
-      rd_src_rect->h = vec_rect[0].h;
-      rd_dst_rect->x = vec_rect[1].x;
-      rd_dst_rect->y = vec_rect[1].y;
-      rd_dst_rect->w = vec_rect[1].w;
-      rd_dst_rect->h = vec_rect[1].h;
-      *rd_rotation = rotate;
-      param_mtx.unlock();
-      break;
-    }
-    case S_RGA_LINE_INFO: {
-      ImageBorder *line = (ImageBorder*)arg;
-      param_mtx.lock();
-      lines.push_back(*line);
-      param_mtx.unlock();
-      break;
-    }
-    case G_RGA_LINE_INFO:
-      /* TODO */
-      break;
-    case S_RGA_SHOW:
-      param_mtx.lock();
-      hide = 0;
-      param_mtx.unlock();
-      break;
-    case S_RGA_HIDE:
-      param_mtx.lock();
-      hide = 1;
-      param_mtx.unlock();
-      break;
-    case S_RGA_OSD_INFO: {
-      ImageOsd *osd = (ImageOsd*)arg;
-      OsdInfo info = {osd->data, osd->pix_fmt};
-      char str[128];
-      snprintf(str, sizeof(str), "%d, %d, %d, %d",
-               osd->x, osd->y, osd->w, osd->h);
-      param_mtx.lock();
-      osds[str] = info;
-      param_mtx.unlock();
-      break;
-    }
-    case G_RGA_OSD_INFO:
-      /* TODO */
-      break;
-    case G_RGA_REGION_LUMA: {
-      ImageRegionLuma *rl = (ImageRegionLuma *)arg;
-      param_mtx.lock();
-      memcpy(&region_luma, rl, sizeof(ImageRegionLuma));
-      param_mtx.unlock();
-      std::unique_lock<std::mutex> lck(luma_mutex);
-      if (rl->ms <= 0) {
-        luma_cond.wait(lck);
-        memcpy(rl, &region_luma, sizeof(ImageRegionLuma));
-      } else if (rl->ms > 0) {
-        if (luma_cond.wait_for(lck, std::chrono::milliseconds(rl->ms)) ==
-                               std::cv_status::timeout) {
-          RKMEDIA_LOGI("INFO: %s: G_RGA_REGION_LUMA timeout!\n", __func__);
-          memset(rl->luma_data, 0, sizeof(rl->luma_data));
-        } else {
-          memcpy(rl, &region_luma, sizeof(ImageRegionLuma));
-        }
-      }
-      param_mtx.lock();
-      memset(&region_luma, 0, sizeof(ImageRegionLuma));
-      param_mtx.unlock();
-      break;
-    }
-    default:
+  case S_RGA_CFG: {
+    RgaConfig *new_rga_cfg = (RgaConfig *)arg;
+    ImageRect *new_src_rect = &(new_rga_cfg->src_rect);
+    ImageRect *new_dst_rect = &(new_rga_cfg->dst_rect);
+    int new_rotation = new_rga_cfg->rotation;
+    if (rga_rect_check(new_src_rect, (int)src_max_width, (int)src_max_height) ||
+        rga_rect_check(new_dst_rect, (int)src_max_width, (int)src_max_height)) {
+      RKMEDIA_LOGE(
+          "IoCtrl: Invalid srcRect:<%d,%d,%d,%d> or dstRect:<%d,%d,%d,%d>\n",
+          new_src_rect->x, new_src_rect->y, new_src_rect->w, new_src_rect->h,
+          new_dst_rect->x, new_dst_rect->y, new_dst_rect->w, new_dst_rect->h);
       ret = -1;
-      RKMEDIA_LOGE("Not support IoCtrl cmd(%ld)\n", request);
       break;
+    }
+
+    if ((new_rotation != 0) && (new_rotation != 90) && (new_rotation != 180) &&
+        (new_rotation != 270)) {
+      RKMEDIA_LOGE("IoCtrl: Invalid rotation:%d\n", new_rotation);
+      ret = -1;
+      break;
+    }
+
+    param_mtx.lock();
+    vec_rect[0].x = new_src_rect->x;
+    vec_rect[0].y = new_src_rect->y;
+    vec_rect[0].w = new_src_rect->w;
+    vec_rect[0].h = new_src_rect->h;
+    vec_rect[1].x = new_dst_rect->x;
+    vec_rect[1].y = new_dst_rect->y;
+    vec_rect[1].w = new_dst_rect->w;
+    vec_rect[1].h = new_dst_rect->h;
+    rotate = new_rotation;
+    param_mtx.unlock();
+    break;
+  }
+  case G_RGA_CFG: {
+    RgaConfig *rd_rga_cfg = (RgaConfig *)arg;
+    ImageRect *rd_src_rect = &(rd_rga_cfg->src_rect);
+    ImageRect *rd_dst_rect = &(rd_rga_cfg->dst_rect);
+    int *rd_rotation = &(rd_rga_cfg->rotation);
+
+    param_mtx.lock();
+    rd_src_rect->x = vec_rect[0].x;
+    rd_src_rect->y = vec_rect[0].y;
+    rd_src_rect->w = vec_rect[0].w;
+    rd_src_rect->h = vec_rect[0].h;
+    rd_dst_rect->x = vec_rect[1].x;
+    rd_dst_rect->y = vec_rect[1].y;
+    rd_dst_rect->w = vec_rect[1].w;
+    rd_dst_rect->h = vec_rect[1].h;
+    *rd_rotation = rotate;
+    param_mtx.unlock();
+    break;
+  }
+  case S_RGA_LINE_INFO: {
+    ImageBorder *line = (ImageBorder *)arg;
+    param_mtx.lock();
+    lines.push_back(*line);
+    param_mtx.unlock();
+    break;
+  }
+  case G_RGA_LINE_INFO:
+    /* TODO */
+    break;
+  case S_RGA_SHOW:
+    param_mtx.lock();
+    hide = 0;
+    param_mtx.unlock();
+    break;
+  case S_RGA_HIDE:
+    param_mtx.lock();
+    hide = 1;
+    param_mtx.unlock();
+    break;
+  case S_RGA_OSD_INFO: {
+    ImageOsd *osd = (ImageOsd *)arg;
+    OsdInfo info = {osd->data, osd->pix_fmt};
+    char str[128];
+    snprintf(str, sizeof(str), "%d, %d, %d, %d", osd->x, osd->y, osd->w,
+             osd->h);
+    param_mtx.lock();
+    osds[str] = info;
+    param_mtx.unlock();
+    break;
+  }
+  case G_RGA_OSD_INFO:
+    /* TODO */
+    break;
+  case G_RGA_REGION_LUMA: {
+    ImageRegionLuma *rl = (ImageRegionLuma *)arg;
+    param_mtx.lock();
+    memcpy(&region_luma, rl, sizeof(ImageRegionLuma));
+    param_mtx.unlock();
+    std::unique_lock<std::mutex> lck(luma_mutex);
+    if (rl->ms <= 0) {
+      luma_cond.wait(lck);
+      memcpy(rl, &region_luma, sizeof(ImageRegionLuma));
+    } else if (rl->ms > 0) {
+      if (luma_cond.wait_for(lck, std::chrono::milliseconds(rl->ms)) ==
+          std::cv_status::timeout) {
+        RKMEDIA_LOGI("INFO: %s: G_RGA_REGION_LUMA timeout!\n", __func__);
+        memset(rl->luma_data, 0, sizeof(rl->luma_data));
+      } else {
+        memcpy(rl, &region_luma, sizeof(ImageRegionLuma));
+      }
+    }
+    param_mtx.lock();
+    memset(&region_luma, 0, sizeof(ImageRegionLuma));
+    param_mtx.unlock();
+    break;
+  }
+  default:
+    ret = -1;
+    RKMEDIA_LOGE("Not support IoCtrl cmd(%ld)\n", request);
+    break;
   }
 
   return ret;
@@ -323,9 +323,9 @@ static void dummp_rga_info(rga_info_t info, std::string name) {
 #endif
 
 int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
-             std::vector<ImageBorder> &lines, std::map<std::string, OsdInfo> osds,
-             ImageRegionLuma *region_luma, ImageRect *src_rect,
-             ImageRect *dst_rect, int rotate, int hide) {
+             std::vector<ImageBorder> &lines,
+             std::map<std::string, OsdInfo> osds, ImageRegionLuma *region_luma,
+             ImageRect *src_rect, ImageRect *dst_rect, int rotate, int hide) {
   if (!src || !src->IsValid())
     return -EINVAL;
   if (!dst || !dst->IsValid())
@@ -404,22 +404,34 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
   }
 
   for (auto &line : lines) {
+    int x, y, w, h;
+    if (dst_rect && line.offset) {
+      x = dst_rect->x + line.x;
+      y = dst_rect->y + line.y;
+      w = line.w;
+      h = line.h;
+    } else {
+      x = line.x;
+      y = line.y;
+      w = line.w;
+      h = line.h;
+    }
+    if (x + w > dst->GetWidth() || y + h > dst->GetHeight())
+      continue;
     dst_info.color = line.color;
-    rga_set_rect(&dst_info.rect, line.x, line.y, line.w, line.h,
-                 dst->GetVirWidth(), dst->GetVirHeight(),
-                 get_rga_format(dst->GetPixelFormat()));
+    rga_set_rect(&dst_info.rect, x, y, w, h, dst->GetVirWidth(),
+                 dst->GetVirHeight(), get_rga_format(dst->GetPixelFormat()));
     RgaFilter::gRkRga.RkRgaCollorFill(&dst_info);
   }
 
-  for (auto &osd: osds) {
+  for (auto &osd : osds) {
     int x, y, w, h;
     sscanf(osd.first.c_str(), "%d, %d, %d, %d", &x, &y, &w, &h);
 
     memcpy(&src_info, &dst_info, sizeof(rga_info_t));
     src_info.blend = 0xff0501;
-    rga_set_rect(&src_info.rect, x, y, w, h,
-                 dst->GetVirWidth(), dst->GetVirHeight(),
-                 get_rga_format(dst->GetPixelFormat()));
+    rga_set_rect(&src_info.rect, x, y, w, h, dst->GetVirWidth(),
+                 dst->GetVirHeight(), get_rga_format(dst->GetPixelFormat()));
     memset(&pat_info, 0, sizeof(rga_info_t));
     pat_info.virAddr = osd.second.data;
     pat_info.mmuFlag = 1;
@@ -434,7 +446,7 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
 
   if (region_luma && region_luma->region_num > 0) {
     int x, y, w, h;
-    if (dst_rect || region_luma->offset) {
+    if (dst_rect && region_luma->offset) {
       x = dst_rect->x;
       y = dst_rect->y;
       w = dst_rect->w;

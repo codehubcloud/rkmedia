@@ -240,6 +240,9 @@ _CAPI RK_S32 RK_MPI_RGA_RGN_SetBitMap(RGA_CHN RgaChn,
 _CAPI RK_S32 RK_MPI_RGA_GetChnRegionLuma(
     RGA_CHN RgaChn, const VIDEO_REGION_INFO_S *pstRegionInfo,
     RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
+_CAPI RK_S32 RK_MPI_RGA_RGN_SetCover(RGA_CHN RgaChn,
+                                     const OSD_REGION_INFO_S *pstRgnInfo,
+                                     const COVER_INFO_S *pstCoverInfo);
 
 /********************************************************************
  * Adec api
@@ -284,6 +287,9 @@ _CAPI RK_S32 RK_MPI_VMIX_GetRegionLuma(VMIX_DEV VmDev,
 _CAPI RK_S32 RK_MPI_VMIX_GetChnRegionLuma(
     VMIX_DEV VmDev, VMIX_CHN VmChn, const VIDEO_REGION_INFO_S *pstRegionInfo,
     RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
+_CAPI RK_S32 RK_MPI_VMIX_RGN_SetCover(VMIX_DEV VmDev, VMIX_CHN VmChn,
+                                      const OSD_REGION_INFO_S *pstRgnInfo,
+                                      const COVER_INFO_S *pstCoverInfo);
 
 /********************************************************************
  * MUXER api

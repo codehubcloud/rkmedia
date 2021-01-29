@@ -5341,6 +5341,44 @@ RK_S32 RK_MPI_RGA_GetChnRegionLuma(RGA_CHN RgaChn,
   return RK_ERR_SYS_OK;
 }
 
+RK_S32 RK_MPI_RGA_RGN_SetCover(RGA_CHN RgaChn,
+                               const OSD_REGION_INFO_S *pstRgnInfo,
+                               const COVER_INFO_S *pstCoverInfo) {
+  if ((RgaChn < 0) || (RgaChn > RGA_MAX_CHN_NUM))
+    return -RK_ERR_RGA_INVALID_CHNID;
+
+  if (!pstRgnInfo || !pstCoverInfo)
+    return -RK_ERR_RGA_ILLEGAL_PARAM;
+
+  g_rga_mtx.lock();
+  if (g_rga_chns[RgaChn].status < CHN_STATUS_OPEN) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_NOTREADY;
+  }
+
+  if (!g_rga_chns[RgaChn].rkmedia_flow) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_BUSY;
+  }
+
+  ImageBorder line;
+  memset(&line, 0, sizeof(ImageBorder));
+  line.x = pstRgnInfo->u32PosX;
+  line.y = pstRgnInfo->u32PosY;
+  line.w = pstRgnInfo->u32Width;
+  line.h = pstRgnInfo->u32Height;
+  line.color = pstCoverInfo->u32Color;
+  int ret = g_rga_chns[RgaChn].rkmedia_flow->Control(S_RGA_LINE_INFO, &line);
+  if (ret) {
+    g_rga_mtx.unlock();
+    return -RK_ERR_RGA_ILLEGAL_PARAM;
+  }
+
+  g_rga_mtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
 /********************************************************************
  * ADEC api
  ********************************************************************/
@@ -5917,6 +5955,7 @@ RK_S32 RK_MPI_VMIX_SetLineInfo(VMIX_DEV VmDev, VMIX_CHN VmChn,
   for (unsigned int i = 0;
        i < VmLine.u32LineCnt && i < ARRAY_ELEMS(VmLine.stLines); i++) {
     ImageBorder line;
+    memset(&line, 0, sizeof(ImageBorder));
     line.x = VmLine.stLines[i].s32X;
     line.y = VmLine.stLines[i].s32Y;
     line.w = VmLine.stLines[i].u32Width;
@@ -6471,4 +6510,42 @@ RK_S32 RK_MPI_VMIX_GetRegionLuma(VMIX_DEV VmDev,
   return _RK_MPI_VMIX_GetChnRegionLuma(VmDev, g_vmix_dev[VmDev].u16RefCnt - 1,
                                        pstRegionInfo, pu64LumaData, s32MilliSec,
                                        0);
+}
+
+RK_S32 RK_MPI_VMIX_RGN_SetCover(VMIX_DEV VmDev, VMIX_CHN VmChn,
+                                const OSD_REGION_INFO_S *pstRgnInfo,
+                                const COVER_INFO_S *pstCoverInfo) {
+  if ((VmDev < 0) || (VmDev > VMIX_MAX_DEV_NUM))
+    return -RK_ERR_VMIX_INVALID_DEVID;
+
+  if ((VmChn < 0) || (VmChn > VMIX_MAX_CHN_NUM))
+    return -RK_ERR_VMIX_INVALID_CHNID;
+
+  if (!pstRgnInfo || !pstCoverInfo)
+    return -RK_ERR_VMIX_ILLEGAL_PARAM;
+
+  g_vmix_dev[VmDev].VmMtx.lock();
+  if (g_vmix_dev[VmDev].VmChns[VmChn].status < CHN_STATUS_OPEN) {
+    g_vmix_dev[VmDev].VmMtx.unlock();
+    return -RK_ERR_VMIX_NOTOPEN;
+  }
+
+  ImageBorder line;
+  memset(&line, 0, sizeof(ImageBorder));
+  line.priv = VmChn;
+  line.x = pstRgnInfo->u32PosX;
+  line.y = pstRgnInfo->u32PosY;
+  line.w = pstRgnInfo->u32Width;
+  line.h = pstRgnInfo->u32Height;
+  line.color = pstCoverInfo->u32Color;
+  line.offset = 1;
+  int ret = g_vmix_dev[VmDev].rkmedia_flow->Control(S_RGA_LINE_INFO, &line);
+  if (ret) {
+    g_vmix_dev[VmDev].VmMtx.unlock();
+    return -RK_ERR_VMIX_ILLEGAL_PARAM;
+  }
+
+  g_vmix_dev[VmDev].VmMtx.unlock();
+
+  return RK_ERR_SYS_OK;
 }
