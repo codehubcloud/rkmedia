@@ -24,6 +24,11 @@ typedef struct {
 } SubRequest;
 
 typedef struct {
+  size_t size;
+  void *data;
+} UserPicArg;
+
+typedef struct {
   bool enable;
 } NNinputArg;
 
@@ -99,6 +104,9 @@ enum {
    * *******************************/
   // any type
   S_STREAM_OFF = 10200,
+  S_INSERT_USER_PICTURE,
+  S_ENABLE_USER_PICTURE,
+  S_DISABLE_USER_PICTURE,
 
   /*********************************
    *  Alsa Ctrls define

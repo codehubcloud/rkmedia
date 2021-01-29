@@ -154,7 +154,8 @@ int V4L2CaptureStream::Open() {
     RKMEDIA_LOGD("#RKMedia: V4L2: capture_type=V4L2_CAP_VIDEO_CAPTURE\n");
     capture_type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
   } else if (cap.capabilities & V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
-    RKMEDIA_LOGD("#RKMedia: V4L2: capture_type=V4L2_CAP_VIDEO_CAPTURE_MPLANE\n");
+    RKMEDIA_LOGD(
+        "#RKMedia: V4L2: capture_type=V4L2_CAP_VIDEO_CAPTURE_MPLANE\n");
     capture_type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
     // update new cap type.
     v4l2_ctx->SetCapType(capture_type);
@@ -268,16 +269,15 @@ int V4L2CaptureStream::Open() {
 
       if (V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE == capture_type) {
         len_lane0 = buf.m.planes[0].length;
-        ptr_lane0 = mmap(NULL, buf.m.planes[0].length,
-                         PROT_READ | PROT_WRITE /* required */,
-                         MAP_SHARED /* recommended */,
-                         fd, buf.m.planes[0].m.mem_offset);
+        ptr_lane0 = mmap(
+            NULL, buf.m.planes[0].length, PROT_READ | PROT_WRITE /* required */,
+            MAP_SHARED /* recommended */, fd, buf.m.planes[0].m.mem_offset);
         if (plane_cnt > 1) {
           len_lane1 = buf.m.planes[1].length;
           ptr_lane1 = mmap(NULL, buf.m.planes[1].length,
                            PROT_READ | PROT_WRITE /* required */,
-                           MAP_SHARED /* recommended */,
-                           fd, buf.m.planes[1].m.mem_offset);
+                           MAP_SHARED /* recommended */, fd,
+                           buf.m.planes[1].m.mem_offset);
           if (ptr_lane1 == MAP_FAILED) {
             ptr_lane1 = nullptr;
             RKMEDIA_LOGW("V4L2: Mplane: lane1 mmap failed!\n");
@@ -285,8 +285,8 @@ int V4L2CaptureStream::Open() {
         }
       } else {
         len_lane0 = buf.length;
-        ptr_lane0 = v4l2_mmap(NULL, buf.length, PROT_READ | PROT_WRITE, MAP_SHARED, fd,
-                              buf.m.offset);
+        ptr_lane0 = v4l2_mmap(NULL, buf.length, PROT_READ | PROT_WRITE,
+                              MAP_SHARED, fd, buf.m.offset);
         len_lane1 = 0;
         ptr_lane1 = nullptr;
       }
@@ -427,10 +427,22 @@ std::shared_ptr<MediaBuffer> V4L2CaptureStream::Read() {
     bytes_used_plane1 = 0;
   }
 
+  if (enable_user_picture && user_picture) {
+    RKMEDIA_LOGD("%s: Send user picture...\n", __func__);
+    ImageInfo info{pix_fmt, width, height, width, height};
+    auto user_pic_buf =
+        std::make_shared<ImageBuffer>(*(user_picture.get()), info);
+    if (v4l2_ctx->IoCtrl(VIDIOC_QBUF, &buf) < 0)
+      RKMEDIA_LOGE("%s, index=%d, ioctl(VIDIOC_QBUF): %m\n", dev, buf.index);
+
+    return user_pic_buf;
+  }
+
   if (bytes_used > 0) {
     if (pix_fmt != PIX_FMT_NONE) {
       ImageInfo info{pix_fmt, width, height, width, height};
-      auto tmp_buf = std::make_shared<AutoQBUFImageBuffer>(mb, info, v4l2_ctx, buf);
+      auto tmp_buf =
+          std::make_shared<AutoQBUFImageBuffer>(mb, info, v4l2_ctx, buf);
       if (V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE == capture_type)
         tmp_buf->SetPlanes(planes, FMT_NUM_PLANES * sizeof(struct v4l2_plane));
       ret_buf = tmp_buf;
@@ -454,7 +466,7 @@ std::shared_ptr<MediaBuffer> V4L2CaptureStream::Read() {
       ret_buf->SetDbgInfoSize(bytes_used_plane1);
   } else {
     if (v4l2_ctx->IoCtrl(VIDIOC_QBUF, &buf) < 0)
-      RKMEDIA_LOGI("%s, index=%d, ioctl(VIDIOC_QBUF): %m\n", dev, buf.index);
+      RKMEDIA_LOGE("%s, index=%d, ioctl(VIDIOC_QBUF): %m\n", dev, buf.index);
   }
 
   return ret_buf;
