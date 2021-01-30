@@ -141,13 +141,42 @@ int main(int argc, char *argv[]) {
     return -1;
   }
 
+  // Create buffer pool. Note that VO only support dma buffer.
+  MB_POOL_PARAM_S stBufferPoolParam;
+  stBufferPoolParam.u32Cnt = 3;
+  stBufferPoolParam.u32Size =
+      0; // Automatic calculation using imgInfo internally
+  stBufferPoolParam.enMediaType = MB_TYPE_VIDEO;
+  stBufferPoolParam.bHardWare = RK_TRUE;
+  stBufferPoolParam.u16Flag = MB_FLAG_NOCACHED;
+  stBufferPoolParam.stImageInfo.enImgType = stVoAttr.enImgType;
+  stBufferPoolParam.stImageInfo.u32Width = SCREEN_WIDTH;
+  stBufferPoolParam.stImageInfo.u32Height = SCREEN_HEIGHT;
+  stBufferPoolParam.stImageInfo.u32HorStride = SCREEN_WIDTH;
+  stBufferPoolParam.stImageInfo.u32VerStride = SCREEN_HEIGHT;
+
+  MEDIA_BUFFER_POOL mbp = RK_MPI_MB_POOL_Create(&stBufferPoolParam);
+  if (!mbp) {
+    printf("Create buffer pool for vo failed!\n");
+    return -1;
+  }
+
   printf("%s initial finish\n", __func__);
   signal(SIGINT, sigterm_handler);
   RK_U32 u32FrameId = 0;
   RK_U64 u64TimePeriod = 33333; // us
-  MB_IMAGE_INFO_S stImageInfo = {u32DispWidth, u32DispHeight, u32DispWidth,
-                                 u32DispHeight, stVoAttr.enImgType};
+  MB_IMAGE_INFO_S stImageInfo = {0};
+  u32FrameSize = (RK_U32)(u32DispWidth * u32DispHeight * fltImgRatio);
+
   while (!quit) {
+    // Get mb buffer from bufferpool
+    MEDIA_BUFFER mb = RK_MPI_MB_POOL_GetBuffer(mbp, RK_TRUE);
+    if (!mb) {
+      printf("WARN: BufferPool get null buffer...\n");
+      usleep(10000);
+      continue;
+    }
+
     if (u8EnableRandom) {
       srand((unsigned)time(0));
       u32DispWidth = rand() % (SCREEN_WIDTH);
@@ -179,16 +208,15 @@ int main(int argc, char *argv[]) {
       stImageInfo.u32Height = u32DispHeight;
       stImageInfo.u32HorStride = u32DispWidth;
       stImageInfo.u32VerStride = u32DispHeight;
+      stImageInfo.enImgType = stVoAttr.enImgType;
+      mb = RK_MPI_MB_ConvertToImgBuffer(mb, &stImageInfo);
+      if (!mb) {
+        printf("ERROR: convert to img buffer failed!\n");
+        break;
+      }
+      u32FrameSize = (RK_U32)(u32DispWidth * u32DispHeight * fltImgRatio);
     }
 
-    // Create img buffer directly. Note that VO only support dma buffer.
-    MEDIA_BUFFER mb =
-        RK_MPI_MB_CreateImageBuffer(&stImageInfo, RK_TRUE, MB_FLAG_NOCACHED);
-    if (!mb) {
-      printf("ERROR: no space left!\n");
-      break;
-    }
-    u32FrameSize = (RK_U32)(u32DispWidth * u32DispHeight * fltImgRatio);
     memset(RK_MPI_MB_GetPtr(mb), 0xFF, u32FrameSize);
     RK_MPI_MB_SetSize(mb, u32FrameSize);
     printf("#Display Image[%d]:<%d,%d,%u,%u> to VO[0]:<%d,%d,%u,%u>...\n",
@@ -208,5 +236,8 @@ int main(int argc, char *argv[]) {
   }
 
   RK_MPI_VO_DestroyChn(0);
+  // buffer pool destroy should after destroy vo.
+  RK_MPI_MB_POOL_Destroy(mbp);
+
   return 0;
 }

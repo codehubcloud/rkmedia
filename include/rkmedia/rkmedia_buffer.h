@@ -10,6 +10,7 @@ extern "C" {
 
 #include "rkmedia_common.h"
 
+typedef void *MEDIA_BUFFER_POOL;
 typedef void *MEDIA_BUFFER;
 typedef void (*OutCbFunc)(MEDIA_BUFFER mb);
 
@@ -42,6 +43,17 @@ typedef struct rkMB_IMAGE_INFO {
   IMAGE_TYPE_E enImgType;
 } MB_IMAGE_INFO_S;
 
+typedef struct rkMB_POOL_PARAM_S {
+  MB_TYPE_E enMediaType;
+  RK_U32 u32Cnt;
+  RK_U32 u32Size;
+  RK_BOOL bHardWare;
+  RK_U16 u16Flag;
+  union {
+    MB_IMAGE_INFO_S stImageInfo;
+  };
+} MB_POOL_PARAM_S;
+
 _CAPI void *RK_MPI_MB_GetPtr(MEDIA_BUFFER mb);
 _CAPI int RK_MPI_MB_GetFD(MEDIA_BUFFER mb);
 _CAPI size_t RK_MPI_MB_GetSize(MEDIA_BUFFER mb);
@@ -70,6 +82,11 @@ _CAPI RK_S32 RK_MPI_MB_BeginCPUAccess(MEDIA_BUFFER mb, RK_BOOL bReadonly);
 _CAPI RK_S32 RK_MPI_MB_EndCPUAccess(MEDIA_BUFFER mb, RK_BOOL bReadonly);
 _CAPI RK_S32 RK_MPI_MB_TsNodeDump(MEDIA_BUFFER mb);
 _CAPI MEDIA_BUFFER RK_MPI_MB_Copy(MEDIA_BUFFER mb, RK_BOOL bZeroCopy);
+
+_CAPI MEDIA_BUFFER_POOL RK_MPI_MB_POOL_Create(MB_POOL_PARAM_S *pstPoolParam);
+_CAPI RK_S32 RK_MPI_MB_POOL_Destroy(MEDIA_BUFFER_POOL MBPHandle);
+_CAPI MEDIA_BUFFER RK_MPI_MB_POOL_GetBuffer(MEDIA_BUFFER_POOL MBPHandle,
+                                            RK_BOOL bIsBlock);
 #ifdef __cplusplus
 }
 #endif
