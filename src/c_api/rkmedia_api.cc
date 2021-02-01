@@ -1752,6 +1752,84 @@ RK_S32 RK_MPI_VI_StartStream(VI_PIPE ViPipe, VI_CHN ViChn) {
   return RK_ERR_SYS_OK;
 }
 
+RK_S32 RK_MPI_VI_SetUserPic(VI_CHN ViChn, VI_USERPIC_ATTR_S *pstUsrPicAttr) {
+  if ((ViChn < 0) || (ViChn > VI_MAX_CHN_NUM))
+    return -RK_ERR_VI_INVALID_CHNID;
+
+  if (!pstUsrPicAttr)
+    return -RK_ERR_VI_ILLEGAL_PARAM;
+
+  g_vi_mtx.lock();
+  if (g_vi_chns[ViChn].status < CHN_STATUS_OPEN) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_BUSY;
+  }
+
+  if (!g_vi_chns[ViChn].rkmedia_flow) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_NOTREADY;
+  }
+
+  // rga zoom: ToDo...
+
+  PixelFormat rkmedia_pixfmt =
+      StringToPixFmt(ImageTypeToString(pstUsrPicAttr->enPixFmt).c_str());
+  RK_U32 u32PicSize = CalPixFmtSize(rkmedia_pixfmt, pstUsrPicAttr->u32Width,
+                                    pstUsrPicAttr->u32Height);
+  UserPicArg rkmedia_user_pic_arg;
+  rkmedia_user_pic_arg.size = u32PicSize;
+  rkmedia_user_pic_arg.data = pstUsrPicAttr->pvPicPtr;
+  int ret = g_vi_chns[ViChn].rkmedia_flow->Control(
+      easymedia::S_INSERT_USER_PICTURE, &rkmedia_user_pic_arg);
+  g_vi_mtx.unlock();
+
+  return ret ? -RK_ERR_VI_ILLEGAL_PARAM : RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_VI_EnableUserPic(VI_CHN ViChn) {
+  if ((ViChn < 0) || (ViChn > VI_MAX_CHN_NUM))
+    return -RK_ERR_VI_INVALID_CHNID;
+
+  g_vi_mtx.lock();
+  if (g_vi_chns[ViChn].status < CHN_STATUS_OPEN) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_BUSY;
+  }
+
+  if (!g_vi_chns[ViChn].rkmedia_flow) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_NOTREADY;
+  }
+
+  int ret =
+      g_vi_chns[ViChn].rkmedia_flow->Control(easymedia::S_ENABLE_USER_PICTURE);
+  g_vi_mtx.unlock();
+
+  return ret ? -RK_ERR_VI_NOTREADY : RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_VI_DisableUserPic(VI_CHN ViChn) {
+  if ((ViChn < 0) || (ViChn > VI_MAX_CHN_NUM))
+    return -RK_ERR_VI_INVALID_CHNID;
+
+  g_vi_mtx.lock();
+  if (g_vi_chns[ViChn].status < CHN_STATUS_OPEN) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_BUSY;
+  }
+
+  if (!g_vi_chns[ViChn].rkmedia_flow) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_NOTREADY;
+  }
+
+  int ret =
+      g_vi_chns[ViChn].rkmedia_flow->Control(easymedia::S_DISABLE_USER_PICTURE);
+  g_vi_mtx.unlock();
+
+  return ret ? -RK_ERR_VI_ILLEGAL_PARAM : RK_ERR_SYS_OK;
+}
+
 /********************************************************************
  * Venc api
  ********************************************************************/

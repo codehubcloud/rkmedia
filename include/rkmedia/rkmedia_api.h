@@ -96,6 +96,10 @@ _CAPI RK_S32 RK_MPI_VI_GetChnRegionLuma(
     VI_PIPE ViPipe, VI_CHN ViChn, const VIDEO_REGION_INFO_S *pstRegionInfo,
     RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
 _CAPI RK_S32 RK_MPI_VI_StartStream(VI_PIPE ViPipe, VI_CHN ViChn);
+_CAPI RK_S32 RK_MPI_VI_SetUserPic(VI_CHN ViChn,
+                                 VI_USERPIC_ATTR_S *pstUsrPicAttr);
+_CAPI RK_S32 RK_MPI_VI_EnableUserPic(VI_CHN ViChn);
+_CAPI RK_S32 RK_MPI_VI_DisableUserPic(VI_CHN ViChn);
 
 /********************************************************************
  * Venc api

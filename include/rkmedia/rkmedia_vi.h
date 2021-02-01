@@ -38,6 +38,13 @@ typedef struct rkVIDEO_REGION_INFO_S {
   RECT_S *pstRegion;   /* region attribute */
 } VIDEO_REGION_INFO_S;
 
+typedef struct rkVI_USERPIC_ATTR_S {
+  IMAGE_TYPE_E enPixFmt;
+  RK_U32 u32Width;
+  RK_U32 u32Height;
+  RK_VOID *pvPicPtr;
+} VI_USERPIC_ATTR_S;
+
 #ifdef __cplusplus
 }
 #endif

@@ -11,6 +11,7 @@
 
 #include <mutex>
 
+#include "buffer.h"
 #include "v4l2_utils.h"
 #ifdef RKAIQ
 #include "rkaiq_media.h"
@@ -95,6 +96,8 @@ protected:
   int plane_cnt;
   std::shared_ptr<V4L2Context> v4l2_ctx;
   std::shared_ptr<V4L2MediaCtl> v4l2_medctl;
+  std::shared_ptr<MediaBuffer> user_picture;
+  int enable_user_picture;
 };
 
 } // namespace easymedia

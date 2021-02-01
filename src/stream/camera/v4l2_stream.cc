@@ -63,7 +63,8 @@ V4L2MediaCtl::~V4L2MediaCtl() {}
 
 V4L2Stream::V4L2Stream(const char *param)
     : use_libv4l2(false), camera_id(0), fd(-1),
-      capture_type(V4L2_BUF_TYPE_VIDEO_CAPTURE), plane_cnt(1) {
+      capture_type(V4L2_BUF_TYPE_VIDEO_CAPTURE), plane_cnt(1),
+      enable_user_picture(0) {
   memset(&vio, 0, sizeof(vio));
   std::map<std::string, std::string> params;
   std::list<std::pair<const std::string, std::string &>> req_list;
@@ -142,16 +143,57 @@ int V4L2Stream::Close() {
 
 int V4L2Stream::IoCtrl(unsigned long int request, ...) {
   va_list vl;
-  va_start(vl, request);
-  void *arg = va_arg(vl, void *);
-  va_end(vl);
+
   switch (request) {
   case S_SUB_REQUEST: {
+    va_start(vl, request);
+    void *arg = va_arg(vl, void *);
+    va_end(vl);
     auto sub = (SubRequest *)arg;
     return V4L2IoCtl(&vio, fd, sub->sub_request, sub->arg);
   }
   case S_STREAM_OFF: {
     return v4l2_ctx->SetStarted(false) ? 0 : -1;
+  }
+  case S_INSERT_USER_PICTURE: {
+    va_start(vl, request);
+    UserPicArg *arg = va_arg(vl, UserPicArg *);
+    va_end(vl);
+
+    if (arg->data && (arg->size > 0)) {
+      RKMEDIA_LOGI("V4L2: Insert user picture: ptr:%p, size:%d\n", arg->data,
+                   arg->size);
+      auto mb = MediaBuffer::Alloc((size_t)arg->size,
+                                   MediaBuffer::MemType::MEM_HARD_WARE);
+      if (!mb) {
+        RKMEDIA_LOGE("V4L2: Enable user picture: no mem left!\n");
+        return -1;
+      }
+      mb->BeginCPUAccess(true);
+      memcpy(mb->GetPtr(), arg->data, arg->size);
+      mb->EndCPUAccess(true);
+      mb->SetValidSize(arg->size);
+      user_picture = mb;
+    } else {
+      RKMEDIA_LOGI("V4L2: Reset user picture!\n");
+      user_picture.reset();
+    }
+
+    return 0;
+  }
+  case S_ENABLE_USER_PICTURE: {
+    if (!user_picture || !user_picture->GetValidSize()) {
+      RKMEDIA_LOGE("V4L2: Enable user picture failed, Do insert first!\n");
+      return -1;
+    }
+    RKMEDIA_LOGI("V4L2: Enable user picture!\n");
+    enable_user_picture = 1;
+    return 0;
+  }
+  case S_DISABLE_USER_PICTURE: {
+    RKMEDIA_LOGI("V4L2: Disable user picture!\n");
+    enable_user_picture = 0;
+    return 0;
   }
   }
   return -1;
