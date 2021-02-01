@@ -10,8 +10,8 @@
 #include <sys/time.h>
 
 #include <memory>
-#include <vector>
 #include <string>
+#include <vector>
 
 #include "image.h"
 #include "lock.h"
@@ -60,13 +60,9 @@ public:
 
 class TimeStampRecorder {
 public:
-  TimeStampRecorder() {
-    TsNodeList.clear();
-  }
+  TimeStampRecorder() { TsNodeList.clear(); }
 
-  ~TimeStampRecorder() {
-    TsNodeList.clear();
-  }
+  ~TimeStampRecorder() { TsNodeList.clear(); }
 
   void Record(std::string name, int64_t ts) {
     TsNodeListMtx.lock();
@@ -86,7 +82,8 @@ public:
     TsNodeListMtx.lock();
     for (size_t i = 0; i < TsNodeList.size(); i++) {
       ts_cur = TsNodeList[i].NodeTs;
-      printf("#[%s]:[%lld]: %0.3fms\n", TsNodeList[i].NodeName.c_str(), TsNodeList[i].NodeTs, (ts_cur - ts_pre) / 1000.0);
+      printf("#[%s]:[%lld]: %0.3fms\n", TsNodeList[i].NodeName.c_str(),
+             TsNodeList[i].NodeTs, (ts_cur - ts_pre) / 1000.0);
       ts_pre = ts_cur;
     }
     TsNodeListMtx.unlock();
@@ -231,12 +228,8 @@ public:
   void TimeStampCopy(std::shared_ptr<MediaBuffer> mb) {
     TsRecorder = mb->TsRecorder;
   }
-  void TimeStampReset() {
-    TsRecorder->Reset();
-  }
-  void TimeStampDump() {
-    TsRecorder->Dump();
-  }
+  void TimeStampReset() { TsRecorder->Reset(); }
+  void TimeStampDump() { TsRecorder->Dump(); }
 
   std::shared_ptr<TimeStampRecorder> TsRecorder;
 #endif // RKMEDIA_TIMESTAMP_DEBUG
@@ -366,7 +359,8 @@ public:
 
   static MediaGroupBuffer *
   Alloc(size_t size,
-        MediaBuffer::MemType type = MediaBuffer::MemType::MEM_COMMON);
+        MediaBuffer::MemType type = MediaBuffer::MemType::MEM_COMMON,
+        unsigned int flag = ROCKCHIP_BO_CACHABLE);
 
 public:
   void *pool;
@@ -382,6 +376,7 @@ private:
 class _API BufferPool {
 public:
   BufferPool(int cnt, int size, MediaBuffer::MemType type);
+  BufferPool(int cnt, int size, MediaBuffer::MemType type, unsigned int flag);
   ~BufferPool();
 
   std::shared_ptr<MediaBuffer> GetBuffer(bool block = true);

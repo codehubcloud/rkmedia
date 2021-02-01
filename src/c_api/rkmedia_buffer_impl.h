@@ -27,4 +27,21 @@ typedef struct _rkMEDIA_BUFFER_S {
 
 } MEDIA_BUFFER_IMPLE;
 
+typedef struct _rkMEDIA_BUFFER_POOL_S {
+  MB_TYPE_E enType;
+  RK_U32 u32Cnt;
+  RK_U32 u32Size;
+  // media buffer pool from c++ code.
+  std::shared_ptr<easymedia::BufferPool> rkmedia_mbp;
+  // Store double information to avoid frequent conversion
+  // between c structure and c++ structure.
+  union {
+    MB_IMAGE_INFO_S stImageInfo;
+  };
+  union {
+    ImageInfo rkmediaImgInfo;
+  };
+
+} MEDIA_BUFFER_POOL_IMPLE;
+
 #endif // __RK_BUFFER_IMPL_

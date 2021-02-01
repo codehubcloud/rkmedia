@@ -210,7 +210,9 @@ static int drm_device_open(const char *device = nullptr) {
   }
   int fd = open(device, O_RDWR);
   if (fd < 0) {
-    RKMEDIA_LOGE("Failed to open %s,please enable display_subsystem in the dts\n", device);
+    RKMEDIA_LOGE(
+        "Failed to open %s,please enable display_subsystem in the dts\n",
+        device);
     return fd;
   }
   version = drmGetVersion(fd);
@@ -355,14 +357,15 @@ static MediaBuffer alloc_drm_memory(size_t size, unsigned int flag,
   return MediaBuffer();
 }
 
-static MediaGroupBuffer *alloc_drm_memory_group(size_t size, bool map = true) {
+static MediaGroupBuffer *alloc_drm_memory_group(size_t size, unsigned int flag,
+                                                bool map = true) {
   const static std::shared_ptr<DrmDevice> &drm_dev = DrmDevice::GetInstance();
   DrmBuffer *db = nullptr;
 
   do {
     if (!drm_dev || !drm_dev->Valid())
       break;
-    db = new DrmBuffer(drm_dev, size, ROCKCHIP_BO_CACHABLE);
+    db = new DrmBuffer(drm_dev, size, flag);
     if (!db || !db->Valid())
       break;
     if (map && !db->MapToVirtual())
@@ -477,13 +480,14 @@ void MediaBuffer::EndCPUAccess(bool readonly) {
 }
 
 MediaGroupBuffer *MediaGroupBuffer::Alloc(size_t size,
-                                          MediaBuffer::MemType type) {
+                                          MediaBuffer::MemType type,
+                                          unsigned int flag) {
   switch (type) {
   case MediaBuffer::MemType::MEM_COMMON:
     return alloc_common_memory_group(size);
 #ifdef LIBDRM
   case MediaBuffer::MemType::MEM_HARD_WARE:
-    return alloc_drm_memory_group(size);
+    return alloc_drm_memory_group(size, flag);
 #endif
   default:
     RKMEDIA_LOGI("unknown memtype\n");
@@ -501,6 +505,40 @@ BufferPool::BufferPool(int cnt, int size, MediaBuffer::MemType type) {
 
   for (int i = 0; i < cnt; i++) {
     auto mgb = MediaGroupBuffer::Alloc(size, type);
+    if (!mgb) {
+      sucess = false;
+      break;
+    }
+    mgb->SetBufferPool(this);
+    RKMEDIA_LOGD("Create: pool:%p, mgb:%p, ptr:%p, fd:%d, size:%zu\n", this,
+                 mgb, mgb->GetPtr(), mgb->GetFD(), mgb->GetSize());
+    ready_buffers.push_back(mgb);
+  }
+
+  if (!sucess) {
+    while (ready_buffers.size() > 0)
+      ready_buffers.pop_front();
+    RKMEDIA_LOGE("BufferPool: Create buffer pool failed! Please check space is "
+                 "enough!\n");
+    return;
+  }
+  buf_cnt = cnt;
+  buf_size = size;
+  RKMEDIA_LOGD("BufferPool: Create buffer pool:%p, size:%d, cnt:%d\n", this,
+               size, cnt);
+}
+
+BufferPool::BufferPool(int cnt, int size, MediaBuffer::MemType type,
+                       unsigned int flag) {
+  bool sucess = true;
+
+  if (cnt <= 0) {
+    RKMEDIA_LOGE("BufferPool: cnt:%d is invalid!\n", cnt);
+    return;
+  }
+
+  for (int i = 0; i < cnt; i++) {
+    auto mgb = MediaGroupBuffer::Alloc(size, type, flag);
     if (!mgb) {
       sucess = false;
       break;

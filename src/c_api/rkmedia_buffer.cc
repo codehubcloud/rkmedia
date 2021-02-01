@@ -161,8 +161,9 @@ MEDIA_BUFFER RK_MPI_MB_CreateImageBuffer(MB_IMAGE_INFO_S *pstImageInfo,
     u32RkmediaBufFlag = 1;
 
   auto &&rkmedia_mb = easymedia::MediaBuffer::Alloc(
-      buf_size, boolHardWare ? easymedia::MediaBuffer::MemType::MEM_HARD_WARE
-                             : easymedia::MediaBuffer::MemType::MEM_COMMON,
+      buf_size,
+      boolHardWare ? easymedia::MediaBuffer::MemType::MEM_HARD_WARE
+                   : easymedia::MediaBuffer::MemType::MEM_COMMON,
       u32RkmediaBufFlag);
   if (!rkmedia_mb) {
     delete mb;
@@ -249,7 +250,7 @@ RK_BOOL RK_MPI_MB_IsViFrame(MEDIA_BUFFER mb) {
 MEDIA_BUFFER RK_MPI_MB_CreateBuffer(RK_U32 u32Size, RK_BOOL boolHardWare,
                                     RK_U8 u8Flag) {
   if (!u32Size) {
-    RKMEDIA_LOGE("%s: unsupport pixformat!\n", __func__);
+    RKMEDIA_LOGE("%s: Invalid buffer size!\n", __func__);
     return NULL;
   }
 
@@ -266,8 +267,9 @@ MEDIA_BUFFER RK_MPI_MB_CreateBuffer(RK_U32 u32Size, RK_BOOL boolHardWare,
     u32RkmediaBufFlag = 1;
 
   mb->rkmedia_mb = easymedia::MediaBuffer::Alloc(
-      u32Size, boolHardWare ? easymedia::MediaBuffer::MemType::MEM_HARD_WARE
-                            : easymedia::MediaBuffer::MemType::MEM_COMMON,
+      u32Size,
+      boolHardWare ? easymedia::MediaBuffer::MemType::MEM_HARD_WARE
+                   : easymedia::MediaBuffer::MemType::MEM_COMMON,
       u32RkmediaBufFlag);
   if (!mb->rkmedia_mb) {
     delete mb;
@@ -388,4 +390,162 @@ MEDIA_BUFFER RK_MPI_MB_Copy(MEDIA_BUFFER mb, RK_BOOL bZeroCopy) {
   }
 
   return mb_new;
+}
+
+/****************************************************
+ * MBP: Media Buffer Pool
+ * **************************************************/
+MEDIA_BUFFER_POOL RK_MPI_MB_POOL_Create(MB_POOL_PARAM_S *pstPoolParam) {
+  RK_U32 u32Cnt;
+  RK_U32 u32Size;
+  RK_BOOL bIsHardWare;
+  RK_U16 u16Flag;
+  MB_TYPE_E enMediaType;
+  MB_IMAGE_INFO_S stImageInfo;
+  // c++ api struct
+  PixelFormat rkmediaPixFormat;
+
+  if (!pstPoolParam) {
+    RKMEDIA_LOGE("%s: param is NULL!\n", __func__);
+    return NULL;
+  }
+
+  u32Cnt = pstPoolParam->u32Cnt;
+  u32Size = pstPoolParam->u32Size;
+  bIsHardWare = pstPoolParam->bHardWare;
+  u16Flag = pstPoolParam->u16Flag;
+  enMediaType = pstPoolParam->enMediaType;
+
+  if (enMediaType & MB_TYPE_VIDEO) {
+    stImageInfo = pstPoolParam->stImageInfo;
+    if ((stImageInfo.enImgType <= IMAGE_TYPE_UNKNOW) ||
+        (stImageInfo.enImgType > IMAGE_TYPE_BUTT) || (!stImageInfo.u32Width) ||
+        (!stImageInfo.u32Height) ||
+        (stImageInfo.u32HorStride < stImageInfo.u32Width) ||
+        (stImageInfo.u32VerStride < stImageInfo.u32Height)) {
+      RKMEDIA_LOGE("%s: Invalid param!\n", __func__);
+      return NULL;
+    }
+
+    std::string strPixFormat = ImageTypeToString(stImageInfo.enImgType);
+    rkmediaPixFormat = StringToPixFmt(strPixFormat.c_str());
+    if (rkmediaPixFormat == PIX_FMT_NONE) {
+      RKMEDIA_LOGE("%s: unsupport pixformat!\n", __func__);
+      return NULL;
+    }
+
+    u32Size = CalPixFmtSize(rkmediaPixFormat, stImageInfo.u32HorStride,
+                            stImageInfo.u32VerStride, 1);
+  }
+
+  if (!u32Cnt || !u32Size) {
+    RKMEDIA_LOGE("%s: Invalid cnt(%d) or size(%d)!\n", __func__, u32Cnt,
+                 u32Size);
+    return NULL;
+  }
+
+  MEDIA_BUFFER_POOL_IMPLE *pstMBPImpl = new MEDIA_BUFFER_POOL_IMPLE;
+  if (!pstMBPImpl) {
+    RKMEDIA_LOGE("%s: No space left!\n", __func__);
+    return NULL;
+  }
+
+  RK_U32 u32RkmediaBufFlag = 2; // cached buffer type default
+  if (u16Flag == MB_FLAG_NOCACHED)
+    u32RkmediaBufFlag = 0;
+  else if (u16Flag == MB_FLAG_PHY_ADDR_CONSECUTIVE)
+    u32RkmediaBufFlag = 1;
+
+  pstMBPImpl->rkmedia_mbp = std::make_shared<easymedia::BufferPool>(
+      u32Cnt, u32Size,
+      bIsHardWare ? easymedia::MediaBuffer::MemType::MEM_HARD_WARE
+                  : easymedia::MediaBuffer::MemType::MEM_COMMON,
+      u32RkmediaBufFlag);
+
+  pstMBPImpl->enType = enMediaType;
+  pstMBPImpl->u32Size = u32Size;
+  pstMBPImpl->u32Cnt = u32Cnt;
+  if (enMediaType & MB_TYPE_VIDEO) {
+    // save c api imgInfo
+    pstMBPImpl->stImageInfo = stImageInfo;
+    // convert to c++ api imgInfo type
+    pstMBPImpl->rkmediaImgInfo.pix_fmt = rkmediaPixFormat;
+    pstMBPImpl->rkmediaImgInfo.width = stImageInfo.u32Width;
+    pstMBPImpl->rkmediaImgInfo.height = stImageInfo.u32Height;
+    pstMBPImpl->rkmediaImgInfo.vir_width = stImageInfo.u32HorStride;
+    pstMBPImpl->rkmediaImgInfo.vir_height = stImageInfo.u32VerStride;
+  }
+
+  return (MEDIA_BUFFER_POOL)pstMBPImpl;
+}
+
+MEDIA_BUFFER RK_MPI_MB_POOL_GetBuffer(MEDIA_BUFFER_POOL MBPHandle,
+                                      RK_BOOL bIsBlock) {
+  if (!MBPHandle) {
+    RKMEDIA_LOGE("%s: handle is null!\n", __func__);
+    return NULL;
+  }
+
+  MEDIA_BUFFER_POOL_IMPLE *pstMBPImpl;
+  pstMBPImpl = (MEDIA_BUFFER_POOL_IMPLE *)MBPHandle;
+
+  if (!pstMBPImpl->rkmedia_mbp) {
+    RKMEDIA_LOGE("%s: invalid handle!\n", __func__);
+    return NULL;
+  }
+
+  bool boolBlock = (bIsBlock == RK_TRUE) ? true : false;
+  auto rkmedia_mb = pstMBPImpl->rkmedia_mbp->GetBuffer(boolBlock);
+  if (!rkmedia_mb) {
+    RKMEDIA_LOGW("%s: No buffer available!\n", __func__);
+    return NULL;
+  }
+
+  MEDIA_BUFFER_IMPLE *mb = new MEDIA_BUFFER_IMPLE;
+  if (!mb) {
+    RKMEDIA_LOGE("%s: no space left!\n", __func__);
+    return NULL;
+  }
+
+  if (pstMBPImpl->enType & MB_TYPE_VIDEO) {
+    // use c++ ImageInfo struct to convert img informations.
+    auto img_mb = std::make_shared<easymedia::ImageBuffer>(
+        *(rkmedia_mb.get()), pstMBPImpl->rkmediaImgInfo);
+    mb->type = pstMBPImpl->enType;
+    // use c MB_IMAGE_INFO_S struct to show this buffer's img info.
+    mb->stImageInfo = pstMBPImpl->stImageInfo;
+    mb->rkmedia_mb = img_mb;
+  } else if (pstMBPImpl->enType & MB_TYPE_AUDIO) {
+    mb->type = pstMBPImpl->enType;
+    mb->rkmedia_mb = rkmedia_mb;
+  } else {
+    mb->type = MB_TYPE_COMMON;
+    mb->rkmedia_mb = rkmedia_mb;
+  }
+  mb->ptr = mb->rkmedia_mb->GetPtr();
+  mb->fd = mb->rkmedia_mb->GetFD();
+  mb->size = 0;
+  mb->timestamp = 0;
+  mb->mode_id = RK_ID_UNKNOW;
+  mb->chn_id = 0;
+  mb->flag = 0;
+  mb->tsvc_level = 0;
+
+  return mb;
+}
+
+RK_S32 RK_MPI_MB_POOL_Destroy(MEDIA_BUFFER_POOL MBPHandle) {
+  if (!MBPHandle)
+    return -RK_ERR_SYS_ILLEGAL_PARAM;
+
+  MEDIA_BUFFER_POOL_IMPLE *pstMBPImpl;
+  pstMBPImpl = (MEDIA_BUFFER_POOL_IMPLE *)MBPHandle;
+
+  if (pstMBPImpl->rkmedia_mbp) {
+    pstMBPImpl->rkmedia_mbp.reset();
+  }
+
+  delete pstMBPImpl;
+
+  return RK_ERR_SYS_OK;
 }
