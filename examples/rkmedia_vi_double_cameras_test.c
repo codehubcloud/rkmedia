@@ -4,7 +4,6 @@
 
 #include <assert.h>
 #include <fcntl.h>
-#include <pthread.h>
 #include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -18,113 +17,15 @@
 #include <rga/RgaApi.h>
 #include <rga/rga.h>
 
-static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-static MEDIA_BUFFER ir_mb;
-static MEDIA_BUFFER rgb_mb;
 static int video_width = 1920;
 static int video_height = 1080;
 static int disp_width = 720;
 static int disp_height = 1280;
-static int scale_width = 720;
-static int scale_height = 640;
 
 static bool quit = false;
 static void sigterm_handler(int sig) {
   fprintf(stderr, "signal %d\n", sig);
   quit = true;
-}
-
-static void scale_buffer(void *src_p, int src_w, int src_h, int src_fmt,
-                         void *dst_p, int dst_w, int dst_h, int dst_fmt,
-                         int rotation) {
-  rga_info_t src, dst;
-  memset(&src, 0, sizeof(rga_info_t));
-  src.fd = -1;
-  src.virAddr = src_p;
-  src.mmuFlag = 1;
-  src.rotation = rotation;
-  rga_set_rect(&src.rect, 0, 0, src_w, src_h, src_w, src_h, src_fmt);
-  memset(&dst, 0, sizeof(rga_info_t));
-  dst.fd = -1;
-  dst.virAddr = dst_p;
-  dst.mmuFlag = 1;
-  rga_set_rect(&dst.rect, 0, 0, dst_w, dst_h, dst_w, dst_h, dst_fmt);
-  if (c_RkRgaBlit(&src, &dst, NULL))
-    printf("%s: rga fail\n", __func__);
-}
-
-static void compose_buffer(void *src_p, int src_w, int src_h, int src_fmt,
-                           void *dst_p, int dst_w, int dst_h, int dst_fmt,
-                           int x, int y, int w, int h) {
-  rga_info_t src, dst;
-  memset(&src, 0, sizeof(rga_info_t));
-  src.fd = -1;
-  src.virAddr = src_p;
-  src.mmuFlag = 1;
-  rga_set_rect(&src.rect, 0, 0, src_w, src_h, src_w, src_h, src_fmt);
-  memset(&dst, 0, sizeof(rga_info_t));
-  dst.fd = -1;
-  dst.virAddr = dst_p;
-  dst.mmuFlag = 1;
-  rga_set_rect(&dst.rect, x, y, w, h, dst_w, dst_h, dst_fmt);
-  if (c_RkRgaBlit(&src, &dst, NULL))
-    printf("%s: rga fail\n", __func__);
-}
-
-static void *GetRgbBuffer(void *arg) {
-  MEDIA_BUFFER mb = NULL;
-
-  (void)arg;
-  while (!quit) {
-    mb = RK_MPI_SYS_GetMediaBuffer(RK_ID_RGA, 0, -1);
-    if (!mb) {
-      printf("RK_MPI_SYS_GetMediaBuffer get null buffer!\n");
-      break;
-    }
-
-    scale_buffer(RK_MPI_MB_GetPtr(mb), disp_width, disp_height,
-                 RK_FORMAT_YCbCr_420_SP, RK_MPI_MB_GetPtr(rgb_mb), scale_width,
-                 scale_height, RK_FORMAT_YCbCr_420_SP, 0);
-    compose_buffer(RK_MPI_MB_GetPtr(rgb_mb), scale_width, scale_height,
-                   RK_FORMAT_YCbCr_420_SP, RK_MPI_MB_GetPtr(mb), disp_width,
-                   disp_height, RK_FORMAT_YCbCr_420_SP, 0, 0, scale_width,
-                   scale_height);
-    pthread_mutex_lock(&mutex);
-    compose_buffer(RK_MPI_MB_GetPtr(ir_mb), scale_width, scale_height,
-                   RK_FORMAT_YCbCr_420_SP, RK_MPI_MB_GetPtr(mb), disp_width,
-                   disp_height, RK_FORMAT_YCbCr_420_SP, 0, scale_height,
-                   scale_width, scale_height);
-    pthread_mutex_unlock(&mutex);
-
-    RK_MPI_SYS_SendMediaBuffer(RK_ID_VO, 0, mb);
-
-    RK_MPI_MB_ReleaseBuffer(mb);
-  }
-
-  return NULL;
-}
-
-static void *GetIrBuffer(void *arg) {
-  MEDIA_BUFFER mb = NULL;
-
-  (void)arg;
-  while (!quit) {
-    mb = RK_MPI_SYS_GetMediaBuffer(RK_ID_VI, 1, -1);
-    if (!mb) {
-      printf("RK_MPI_SYS_GetMediaBuffer get null buffer!\n");
-      break;
-    }
-
-    pthread_mutex_lock(&mutex);
-    scale_buffer(RK_MPI_MB_GetPtr(mb), video_width, video_height,
-                 RK_FORMAT_YCbCr_420_SP, RK_MPI_MB_GetPtr(ir_mb), scale_width,
-                 scale_height, RK_FORMAT_YCbCr_420_SP, HAL_TRANSFORM_ROT_270);
-    pthread_mutex_unlock(&mutex);
-
-    RK_MPI_MB_ReleaseBuffer(mb);
-  }
-
-  return NULL;
 }
 
 void usage(char *name) {
@@ -137,9 +38,6 @@ void usage(char *name) {
 int main(int argc, char *argv[]) {
   int ret = 0;
   int ui = 1;
-  pthread_t trgb, tir;
-  MB_IMAGE_INFO_S disp_info = {scale_width, scale_height, scale_width,
-                               scale_height, IMAGE_TYPE_NV12};
   char *iq_dir = NULL;
   int ch;
 
@@ -184,17 +82,6 @@ int main(int argc, char *argv[]) {
   SAMPLE_COMM_ISP_Run(1);
 #endif // RKAIQ
 
-  rgb_mb = RK_MPI_MB_CreateImageBuffer(&disp_info, RK_TRUE, 0);
-  if (!rgb_mb) {
-    printf("ERROR: no space left!\n");
-    return -1;
-  }
-  ir_mb = RK_MPI_MB_CreateImageBuffer(&disp_info, RK_TRUE, 0);
-  if (!ir_mb) {
-    printf("ERROR: no space left!\n");
-    return -1;
-  }
-
   RK_MPI_SYS_Init();
   VI_CHN_ATTR_S vi_chn_attr;
   memset(&vi_chn_attr, 0, sizeof(vi_chn_attr));
@@ -225,29 +112,51 @@ int main(int argc, char *argv[]) {
     return -1;
   }
 
-  RGA_ATTR_S stRgaAttr;
-  memset(&stRgaAttr, 0, sizeof(stRgaAttr));
-  stRgaAttr.bEnBufPool = RK_TRUE;
-  stRgaAttr.u16BufPoolCnt = 2;
-  stRgaAttr.u16Rotaion = 90;
-  stRgaAttr.stImgIn.u32X = 0;
-  stRgaAttr.stImgIn.u32Y = 0;
-  stRgaAttr.stImgIn.imgType = IMAGE_TYPE_NV12;
-  stRgaAttr.stImgIn.u32Width = video_width;
-  stRgaAttr.stImgIn.u32Height = video_height;
-  stRgaAttr.stImgIn.u32HorStride = video_width;
-  stRgaAttr.stImgIn.u32VirStride = video_height;
-  stRgaAttr.stImgOut.u32X = 0;
-  stRgaAttr.stImgOut.u32Y = 0;
-  stRgaAttr.stImgOut.imgType = IMAGE_TYPE_NV12;
-  stRgaAttr.stImgOut.u32Width = disp_width;
-  stRgaAttr.stImgOut.u32Height = disp_height;
-  stRgaAttr.stImgOut.u32HorStride = disp_width;
-  stRgaAttr.stImgOut.u32VirStride = disp_height;
-  ret = RK_MPI_RGA_CreateChn(0, &stRgaAttr);
+  // Chn layout: 1x2
+  RK_U8 u8LayoutHor = 1;
+  RK_U8 u8LayoutVer = 2;
+  // Chn layout: u8LayoutHor x u8LayoutVer
+  RK_U32 u32ChnWidth = disp_height / u8LayoutHor;
+  RK_U32 u32ChnHeight = disp_height / u8LayoutVer;
+  RK_U16 u16ChnCnt = u8LayoutHor * u8LayoutVer;
+  RK_U16 u16ChnIdx = 0;
+
+  VMIX_DEV_INFO_S stDevInfo;
+  stDevInfo.enImgType = IMAGE_TYPE_NV12;
+  stDevInfo.u16ChnCnt = u16ChnCnt;
+  stDevInfo.u16Fps = 30;
+  stDevInfo.u32ImgWidth = disp_height;
+  stDevInfo.u32ImgHeight = disp_height;
+
+  for (RK_U8 u8VerIdx = 0; u8VerIdx < u8LayoutVer; u8VerIdx++) {
+    for (RK_U8 u8HorIdx = 0; u8HorIdx < u8LayoutHor; u8HorIdx++) {
+      stDevInfo.stChnInfo[u16ChnIdx].stInRect.s32X = 0;
+      stDevInfo.stChnInfo[u16ChnIdx].stInRect.s32Y = 0;
+      stDevInfo.stChnInfo[u16ChnIdx].stInRect.u32Width = video_width;
+      stDevInfo.stChnInfo[u16ChnIdx].stInRect.u32Height = video_height;
+      stDevInfo.stChnInfo[u16ChnIdx].stOutRect.s32X = u8HorIdx * u32ChnWidth;
+      stDevInfo.stChnInfo[u16ChnIdx].stOutRect.s32Y = u8VerIdx * u32ChnHeight;
+      stDevInfo.stChnInfo[u16ChnIdx].stOutRect.u32Width = u32ChnWidth;
+      stDevInfo.stChnInfo[u16ChnIdx].stOutRect.u32Height = u32ChnHeight;
+      printf("#CHN[%d]:IN<0,0,%d,%d> --> Out<%d,%d,%d,%d>\n", u16ChnIdx,
+             video_width, video_height, u8HorIdx * u32ChnWidth,
+             u8VerIdx * u32ChnHeight, u32ChnWidth, u32ChnHeight);
+      u16ChnIdx++;
+    }
+  }
+
+  ret = RK_MPI_VMIX_CreateDev(0, &stDevInfo);
   if (ret) {
-    printf("Create rga[0] falied! ret=%d\n", ret);
+    printf("Init VMIX device failed! ret=%d\n", ret);
     return -1;
+  }
+
+  for (RK_U16 i = 0; i < stDevInfo.u16ChnCnt; i++) {
+    ret = RK_MPI_VMIX_EnableChn(0, i);
+    if (ret) {
+      printf("Enable VM[0]:Chn[%d] failed! ret=%d\n", i, ret);
+      return -1;
+    }
   }
 
   VO_CHN_ATTR_S stVoAttr = {0};
@@ -292,28 +201,34 @@ int main(int argc, char *argv[]) {
   MPP_CHN_S stSrcChn = {0};
   MPP_CHN_S stDestChn = {0};
 
-  stSrcChn.enModId = RK_ID_VI;
-  stSrcChn.s32ChnId = 0;
-  stDestChn.enModId = RK_ID_RGA;
+  printf("#Bind VMX[0] to VO[0]....\n");
+  stSrcChn.enModId = RK_ID_VMIX;
+  stSrcChn.s32DevId = 0;
+  stSrcChn.s32ChnId = 0; // invalid
+  stDestChn.enModId = RK_ID_VO;
+  stDestChn.s32DevId = 0;
   stDestChn.s32ChnId = 0;
   ret = RK_MPI_SYS_Bind(&stSrcChn, &stDestChn);
   if (ret) {
-    printf("Bind vi[0] to rga[0] failed! ret=%d\n", ret);
+    printf("Bind VMX[0] to vo[0] failed! ret=%d\n", ret);
     return -1;
   }
 
-  if (pthread_create(&trgb, NULL, GetRgbBuffer, NULL)) {
-    printf("create GetRgbBuffer thread failed!\n");
-    return -1;
-  }
-  if (pthread_create(&tir, NULL, GetIrBuffer, NULL)) {
-    printf("create GetIrBuffer thread failed!\n");
-    return -1;
-  }
-  ret = RK_MPI_VI_StartStream(1, 1);
-  if (ret) {
-    printf("Start Vi[1] failed! ret=%d\n", ret);
-    return -1;
+  for (RK_U16 i = 0; i < u16ChnCnt; i++) {
+    printf("#Bind VI[%u] to VM[0]:Chn[%u]....\n", i, i);
+    stSrcChn.enModId = RK_ID_VI;
+    stSrcChn.s32DevId = i;
+    stSrcChn.s32ChnId = i;
+    stDestChn.enModId = RK_ID_VMIX;
+    stDestChn.s32DevId = 0;
+    stDestChn.s32ChnId = i;
+    ret = RK_MPI_SYS_Bind(&stSrcChn, &stDestChn);
+    if (ret) {
+      printf("Bind vi[%u] to vmix[0]:Chn[%u] failed! ret=%d\n", i, i, ret);
+      return -1;
+    }
+    //    RK_MPI_SYS_DumpChn(RK_ID_VMIX);
+    //    getchar();
   }
 
   printf("%s initial finish\n", __func__);
@@ -323,24 +238,48 @@ int main(int argc, char *argv[]) {
   }
 
   printf("%s exit!\n", __func__);
-  pthread_join(trgb, NULL);
-  pthread_join(tir, NULL);
-  stSrcChn.enModId = RK_ID_VI;
-  stSrcChn.s32ChnId = 0;
-  stDestChn.enModId = RK_ID_RGA;
+  printf("#UnBind VMX[0] to VO[0]....\n");
+  stSrcChn.enModId = RK_ID_VMIX;
+  stSrcChn.s32DevId = 0;
+  stSrcChn.s32ChnId = 0; // invalid
+  stDestChn.enModId = RK_ID_VO;
+  stDestChn.s32DevId = 0;
   stDestChn.s32ChnId = 0;
   ret = RK_MPI_SYS_UnBind(&stSrcChn, &stDestChn);
   if (ret) {
-    printf("UnBind vi[0] to rga[0] failed! ret=%d\n", ret);
+    printf("UnBind VMX[0] to vo[0] failed! ret=%d\n", ret);
     return -1;
   }
 
-  RK_MPI_MB_ReleaseBuffer(rgb_mb);
-  RK_MPI_MB_ReleaseBuffer(ir_mb);
+  for (RK_U16 i = 0; i < u16ChnCnt; i++) {
+    printf("#UnBind VI[%u] to VM[0]:Chn[%u]....\n", i, i);
+    stSrcChn.enModId = RK_ID_VI;
+    stSrcChn.s32DevId = i;
+    stSrcChn.s32ChnId = i;
+    stDestChn.enModId = RK_ID_VMIX;
+    stDestChn.s32DevId = 0;
+    stDestChn.s32ChnId = i;
+    ret = RK_MPI_SYS_UnBind(&stSrcChn, &stDestChn);
+    if (ret) {
+      printf("UnBind vi[%u] to vmix[0]:Chn[%u] failed! ret=%d\n", i, i, ret);
+      return -1;
+    }
+  }
+
   RK_MPI_VO_DestroyChn(0);
   RK_MPI_VO_DestroyChn(1);
-  RK_MPI_RGA_DestroyChn(0);
-  RK_MPI_RGA_DestroyChn(1);
+
+  for (RK_U16 i = 0; i < u16ChnCnt; i++) {
+    ret = RK_MPI_VMIX_DisableChn(0, i);
+    if (ret)
+      printf("Disable VIMX[0]:Chn[%u] failed! ret=%d\n", i, ret);
+  }
+
+  ret = RK_MPI_VMIX_DestroyDev(0);
+  if (ret) {
+    printf("DeInit VIMX[0] failed! ret=%d\n", ret);
+  }
+
   RK_MPI_VI_DisableChn(0, 0);
   RK_MPI_VI_DisableChn(1, 1);
 
