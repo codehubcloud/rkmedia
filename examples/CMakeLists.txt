@@ -169,6 +169,15 @@ target_link_libraries(rkmedia_ai_test easymedia)
 target_include_directories(rkmedia_ai_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 install(TARGETS rkmedia_ai_test RUNTIME DESTINATION "bin")
 
+#--------------------------
+#  rkmedia_multi_ai_test
+#--------------------------
+add_executable(rkmedia_multi_ai_test multi_audio_test/rkmedia_multi_ai_test.c)
+add_dependencies(rkmedia_multi_ai_test easymedia)
+target_link_libraries(rkmedia_multi_ai_test easymedia)
+target_include_directories(rkmedia_multi_ai_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+install(TARGETS rkmedia_multi_ai_test RUNTIME DESTINATION "bin")
+
 if(AUDIO_ENCODER)
 #--------------------------
 #  rkmedia_ai_aenc_test
@@ -190,6 +199,15 @@ add_dependencies(rkmedia_ao_test easymedia)
 target_link_libraries(rkmedia_ao_test easymedia)
 target_include_directories(rkmedia_ao_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 install(TARGETS rkmedia_ao_test RUNTIME DESTINATION "bin")
+
+#--------------------------
+#  rkmedia_multi_ao_test
+#--------------------------
+add_executable(rkmedia_multi_ao_test multi_audio_test/rkmedia_multi_ao_test.c)
+add_dependencies(rkmedia_multi_ao_test easymedia)
+target_link_libraries(rkmedia_multi_ao_test easymedia)
+target_include_directories(rkmedia_multi_ao_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+install(TARGETS rkmedia_multi_ao_test RUNTIME DESTINATION "bin")
 
 if(AUDIO_DECODER)
 #--------------------------
