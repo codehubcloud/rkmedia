@@ -296,23 +296,17 @@ int MuxerFlow::Control(unsigned long int request, ...) {
 }
 
 void MuxerFlow::StartStream() {
-  enable_streaming = true;
-  if (event_callback_) {
+  if (event_callback_ && !enable_streaming) {
     MuxerEvent muxer_event;
     memset(&muxer_event, 0, sizeof(MuxerEvent));
     muxer_event.type = MUX_EVENT_STREAM_START;
     event_callback_(event_handler2_, (void *)&muxer_event);
   }
+  enable_streaming = true;
 }
 
 void MuxerFlow::StopStream() {
   enable_streaming = false;
-  if (event_callback_) {
-    MuxerEvent muxer_event;
-    memset(&muxer_event, 0, sizeof(MuxerEvent));
-    muxer_event.type = MUX_EVENT_STREAM_STOP;
-    event_callback_(event_handler2_, (void *)&muxer_event);
-  }
 }
 
 bool save_buffer(Flow *f, MediaBufferVector &input_vector) {
@@ -324,6 +318,13 @@ bool save_buffer(Flow *f, MediaBufferVector &input_vector) {
     if (recorder) {
       recorder.reset();
       recorder = nullptr;
+      // Send Stream Stop event
+      if (flow->event_callback_) {
+        MuxerEvent muxer_event;
+        memset(&muxer_event, 0, sizeof(MuxerEvent));
+        muxer_event.type = MUX_EVENT_STREAM_STOP;
+        flow->event_callback_(flow->event_handler2_, (void *)&muxer_event);
+      }
     }
     return true;
   }

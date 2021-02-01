@@ -6443,7 +6443,7 @@ RK_S32 RK_MPI_MUXER_StreamStop(MUXER_CHN VmChn) {
   }
 
   int ret =
-      g_muxer_chns[VmChn].rkmedia_flow->Control(easymedia::S_START_SRTEAM, 0);
+      g_muxer_chns[VmChn].rkmedia_flow->Control(easymedia::S_STOP_SRTEAM, 0);
   g_muxer_mtx.unlock();
 
   return (ret == 0) ? RK_ERR_SYS_OK : RK_ERR_MUXER_ILLEGAL_PARAM;
