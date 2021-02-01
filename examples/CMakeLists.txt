@@ -151,6 +151,15 @@ target_link_libraries(rkmedia_isp_test easymedia)
 target_include_directories(rkmedia_isp_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
 install(TARGETS rkmedia_isp_test RUNTIME DESTINATION "bin")
 
+#--------------------------
+#  rkmedia_fake_vi_test
+#--------------------------
+add_executable(rkmedia_fake_vi_test rkmedia_fake_vi_test.c ${COMMON_SRC})
+add_dependencies(rkmedia_fake_vi_test easymedia)
+target_link_libraries(rkmedia_fake_vi_test easymedia)
+target_include_directories(rkmedia_fake_vi_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+install(TARGETS rkmedia_fake_vi_test RUNTIME DESTINATION "bin")
+
 endif() #if(V4L2_CAPTURE)
 endif() #if(RKMPP)
 endif() #if(USE_RKAIQ)
