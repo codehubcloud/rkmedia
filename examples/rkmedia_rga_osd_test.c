@@ -395,16 +395,16 @@ int main(int argc, char *argv[]) {
 
   printf("#raw frame number: %d\n", g_raw_img_limit);
   printf("#processed frame number: %d\n", g_snap_limit);
-  printf("#output dirpath: %s\n", g_pOutPath);
+  printf("#OutPath: %s\n", g_pOutPath);
   printf("#mode: %d\n", rga_arg.u32Mode);
-  printf("#####cam id: %d\n\n", s32CamId);
+  printf("#CameraIdx: %d\n\n", s32CamId);
 
   signal(SIGINT, sigterm_handler);
 
   if (iq_file_dir) {
 #ifdef RKAIQ
-    printf("#Aiq xml dirpath: %s\n\n", iq_file_dir);
-    printf("#####bMultictx: %d\n\n", bMultictx);
+    printf("#Rkaiq XML DirPath: %s\n", iq_file_dir);
+    printf("#bMultictx: %d\n\n", bMultictx);
     rk_aiq_working_mode_t hdr_mode = RK_AIQ_WORKING_MODE_NORMAL;
     int fps = 30;
     SAMPLE_COMM_ISP_Init(s32CamId, hdr_mode, bMultictx, iq_file_dir);

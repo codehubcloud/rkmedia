@@ -233,7 +233,7 @@ int main(int argc, char *argv[]) {
   printf("#crop_y: %d\n\n", demo_arg.target_y);
   printf("#crop_height: %d\n\n", demo_arg.target_height);
   printf("#crop_width: %d\n\n", demo_arg.target_width);
-  printf("#####cam id: %d\n\n", s32CamId);
+  printf("#CameraIdx: %d\n\n", s32CamId);
 
   if (demo_arg.vi_height < (demo_arg.target_height + demo_arg.target_y) ||
       demo_arg.vi_width < (demo_arg.target_width + demo_arg.target_x)) {
@@ -244,8 +244,8 @@ int main(int argc, char *argv[]) {
 
   if (iq_file_dir) {
 #ifdef RKAIQ
-    printf("#Aiq xml dirpath: %s\n\n", iq_file_dir);
-    printf("#####bMultictx: %d\n\n", bMultictx);
+    printf("#Rkaiq XML DirPath: %s\n", iq_file_dir);
+    printf("#bMultictx: %d\n\n", bMultictx);
     rk_aiq_working_mode_t hdr_mode = RK_AIQ_WORKING_MODE_NORMAL;
     int fps = 30;
     SAMPLE_COMM_ISP_Init(s32CamId, hdr_mode, bMultictx, iq_file_dir);

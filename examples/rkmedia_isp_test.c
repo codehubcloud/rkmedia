@@ -144,8 +144,8 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  printf("#####cam id: %d\n\n", s32CamId);
-  printf("#####bMultictx: %d\n\n", bMultictx);
+  printf("#CameraIdx: %d\n\n", s32CamId);
+  printf("#bMultictx: %d\n\n", bMultictx);
 
   char *tmp = getenv("HDR_MODE");
   if (tmp) {

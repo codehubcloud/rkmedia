@@ -1164,7 +1164,7 @@ int main(int argc, char **argv) {
   printf("BOX_PRIORS_TXT_PATH is %s\n", g_box_priors);
   printf("LABEL_NALE_TXT_PATH is %s\n", g_labels_list);
   printf("MODEL_PATH is %s\n", g_ssd_path);
-  printf("#####cam id: %d\n\n", s32CamId);
+  printf("#CameraIdx: %d\n\n", s32CamId);
   load_cfg(pCfgPath);
 
   signal(SIGINT, sig_proc);
@@ -1172,7 +1172,7 @@ int main(int argc, char **argv) {
   if (pIqfilesPath) {
 #ifdef RKAIQ
     printf("xml dirpath: %s\n\n", pIqfilesPath);
-    printf("#####bMultictx: %d\n\n", bMultictx);
+    printf("#bMultictx: %d\n\n", bMultictx);
     int fps = 30;
     rk_aiq_working_mode_t hdr_mode = RK_AIQ_WORKING_MODE_NORMAL;
     SAMPLE_COMM_ISP_Init(s32CamId, hdr_mode, bMultictx, pIqfilesPath);

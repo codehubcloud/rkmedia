@@ -174,7 +174,7 @@ int main(int argc, char *argv[]) {
 
   if (iq_file_dir) {
 #ifdef RKAIQ
-    printf("#Aiq xml dirpath: %s\n\n", iq_file_dir);
+    printf("#Rkaiq XML DirPath: %s\n", iq_file_dir);
     if (!g_rkraw_file && g_subdev_node && g_video_node) {
       struct mcu_rkaiq_rkraw mcu_rkraws[MAX_FAKE_FRAMES_NUM];
       parse_mcu_rkraws(g_subdev_node, mcu_rkraws);

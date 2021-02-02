@@ -247,7 +247,7 @@ int main(int argc, char *argv[]) {
   }
 
   printf("#output path: %s\n\n", output_path);
-  printf("#####cam id: %d\n\n", s32CamId);
+  printf("#CameraIdx: %d\n\n", s32CamId);
 
   g_save_file = fopen(output_path, "w");
   if (!g_save_file) {
@@ -256,8 +256,8 @@ int main(int argc, char *argv[]) {
   }
   if (iq_file_dir) {
 #ifdef RKAIQ
-    printf("#Aiq xml dirpath: %s\n\n", iq_file_dir);
-    printf("#####bMultictx: %d\n\n", bMultictx);
+    printf("#Rkaiq XML DirPath: %s\n", iq_file_dir);
+    printf("#bMultictx: %d\n\n", bMultictx);
     rk_aiq_working_mode_t hdr_mode = RK_AIQ_WORKING_MODE_NORMAL;
     int fps = 30;
     SAMPLE_COMM_ISP_Init(s32CamId, hdr_mode, bMultictx, iq_file_dir);

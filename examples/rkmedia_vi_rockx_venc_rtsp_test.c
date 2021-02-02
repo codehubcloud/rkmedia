@@ -1077,9 +1077,9 @@ int main(int argc, char **argv) {
   printf("####Aiq xml dirpath: %s\n\n", pIqfilesPath);
   printf("####hdr mode: %d\n\n", hdr_mode);
   printf("####fps: %d\n\n", fps);
-  printf("#####bMultictx: %d\n\n", bMultictx);
+  printf("#bMultictx: %d\n\n", bMultictx);
 #endif
-  printf("#####cam id: %d\n\n", s32CamId);
+  printf("#CameraIdx: %d\n\n", s32CamId);
   printf("####data version: %d\n\n", sub_arg.data_version);
   printf("####config dirpath: %s\n\n", pCfgPath);
   printf("####runtime path: %s\n\n", sub_arg.runtime_path);

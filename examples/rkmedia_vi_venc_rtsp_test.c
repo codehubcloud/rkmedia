@@ -159,9 +159,9 @@ int main(int argc, char *argv[]) {
   printf("#Device: %s\n", pDeviceName);
   printf("#CodecName:%s\n", pCodecName);
   printf("#Resolution: %dx%d\n", u32Width, u32Height);
-  printf("#####cam id: %d\n\n", s32CamId);
+  printf("#CameraIdx: %d\n\n", s32CamId);
 #ifdef RKAIQ
-  printf("#####bMultictx: %d\n\n", bMultictx);
+  printf("#bMultictx: %d\n\n", bMultictx);
   printf("#Aiq xml dirpath: %s\n\n", pIqfilesPath);
 #endif
 

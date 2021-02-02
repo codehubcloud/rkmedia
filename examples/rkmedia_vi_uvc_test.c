@@ -228,8 +228,8 @@ int main(int argc, char *argv[]) {
 
   printf("#####Device: %s\n", pDeviceName);
   printf("#####Aiq xml dirpath: %s\n\n", pIqfilesPath);
-  printf("#####cam id: %d\n\n", s32CamId);
-  printf("#####bMultictx: %d\n\n", bMultictx);
+  printf("#CameraIdx: %d\n\n", s32CamId);
+  printf("#bMultictx: %d\n\n", bMultictx);
   RK_MPI_SYS_Init();
 
   system(config);

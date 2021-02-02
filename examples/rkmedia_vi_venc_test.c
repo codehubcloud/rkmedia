@@ -222,9 +222,9 @@ int main(int argc, char *argv[]) {
   printf("#Resolution: %dx%d\n", u32Width, u32Height);
   printf("#Frame Count to save: %d\n", g_s32FrameCnt);
   printf("#Output Path: %s\n", pOutPath);
-  printf("#####cam id: %d\n\n", s32CamId);
+  printf("#CameraIdx: %d\n\n", s32CamId);
 #ifdef RKAIQ
-  printf("#####bMultictx: %d\n\n", bMultictx);
+  printf("#bMultictx: %d\n\n", bMultictx);
   printf("#Aiq xml dirpath: %s\n\n", pIqfilesPath);
 #endif
 
