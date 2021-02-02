@@ -174,10 +174,10 @@ int main(int argc, char *argv[]) {
 
 restart:
   if (running) {
-    SAMPLE_COMM_ISP_Stop(0); // isp aiq stop before vi streamoff
     RK_MPI_SYS_UnBind(&stSrcChn, &stDestChn);
     RK_MPI_VENC_DestroyChn(0);
     RK_MPI_VI_DisableChn(s32CamId, 0);
+    SAMPLE_COMM_ISP_Stop(0);
   }
 
   printf("#####hdr mode %d, fec mode %d, fps %d\n", hdr_mode, fec_enable, fps);

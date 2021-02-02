@@ -193,8 +193,8 @@ static void testNormalToHdr2(char *iq_file_dir) {
     SAMPLE_COMM_ISP_SET_HDR(s32CamId, hdr_mode);
     usleep(100 * 1000); // sleep 30 ms.
   }
-  SAMPLE_COMM_ISP_Stop(s32CamId); // isp aiq stop before vi streamoff
   streamOff();
+  SAMPLE_COMM_ISP_Stop(s32CamId);
 }
 
 static void testNormalToHdr2ToHdr3(char *iq_file_dir) {
@@ -215,13 +215,13 @@ static void testNormalToHdr2ToHdr3(char *iq_file_dir) {
 
     // hdr3:  go or leave hdr3, must restart aiq
     printf("############ hdr3 : count = %u ##############.\n", count);
-    SAMPLE_COMM_ISP_Stop(s32CamId); // isp aiq stop before vi streamoff
     streamOff();
+    SAMPLE_COMM_ISP_Stop(s32CamId);
     startISP(RK_AIQ_WORKING_MODE_ISP_HDR3, RK_FALSE, iq_file_dir);
     streamOn();
     usleep(100 * 10000);
-    SAMPLE_COMM_ISP_Stop(s32CamId); // isp aiq stop before vi streamoff
     streamOff();
+    SAMPLE_COMM_ISP_Stop(s32CamId);
   }
 }
 
@@ -245,8 +245,8 @@ static RK_VOID testFBCRotation(char *iq_file_dir) {
     SAMPLE_COMM_ISP_SET_BypassStreamRotation(s32CamId, g_S32Rotation);
     streamOn();
     usleep(5 * 100 * 1000);
-    SAMPLE_COMM_ISP_Stop(s32CamId); // isp aiq stop before vi streamoff
     streamOff();
+    SAMPLE_COMM_ISP_Stop(s32CamId);
   }
 }
 
