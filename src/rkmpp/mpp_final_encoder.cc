@@ -502,6 +502,9 @@ bool MPPMJPEGConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
         newRegion->region_type == REGION_TYPE_COVER_EX) {
       if (mpp_enc.RgaOsdRegionSet(newRegion))
         return false;
+    } else {
+      RKMEDIA_LOGE("MPP Encoder[JPEG]: osd type not support!\n");
+      return false;
     }
   }
 #endif // RGA_OSD_ENABLE

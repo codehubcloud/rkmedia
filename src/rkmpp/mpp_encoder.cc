@@ -856,9 +856,9 @@ static void OsdDummpRgaRegions(OsdRegionData *rdata) {
 }
 
 static void OsdDummpRgaOsd(RgaOsdData *osd, int valid_cnt) {
-  RKMEDIA_LOGD("#JPEG OsdData: cnt:%d\n", valid_cnt);
+  RKMEDIA_LOGD("#OSD-EX OsdData: cnt:%d\n", valid_cnt);
   for (int i = 0; i < OSD_REGIONS_CNT; i++) {
-    printf("#JPEG OsdData[%d]:\n", i);
+    printf("#OSD-EX OsdData[%d]:\n", i);
     printf("\t enable:%u\n", osd[i].enable);
     printf("\t inverse:%u\n", osd[i].inverse);
     printf("\t pos_x:%u\n", osd[i].pos_x);
@@ -872,7 +872,7 @@ static void OsdDummpRgaOsd(RgaOsdData *osd, int valid_cnt) {
   }
 }
 
-static void JpegSaveOsdImg(RgaOsdData *osdRgn, int index) {
+static void OsdExSaveImg(RgaOsdData *osdRgn, int index) {
   if (!osdRgn || !osdRgn->data)
     return;
 
@@ -895,17 +895,17 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
   if (!rdata)
     return -EINVAL;
 
-  RKMEDIA_LOGD("MPP Encoder[JPEG]: setting osd regions...\n");
+  RKMEDIA_LOGD("MPP Encoder[OSD EX]: setting osd regions...\n");
   if ((rdata->region_id >= OSD_REGIONS_CNT)) {
     RKMEDIA_LOGE(
-        "MPP Encoder[JPEG]: invalid region id(%d), should be [0, %d).\n",
+        "MPP Encoder[OSD EX]: invalid region id(%d), should be [0, %d).\n",
         rdata->region_id, OSD_REGIONS_CNT);
     return -EINVAL;
   }
 
   if (rdata->enable && rdata->region_type == REGION_TYPE_OVERLAY_EX &&
       !rdata->buffer) {
-    RKMEDIA_LOGE("MPP Encoder[JPEG]: invalid region data");
+    RKMEDIA_LOGE("MPP Encoder[OSD EX]: invalid region data");
     return -EINVAL;
   }
 
@@ -914,7 +914,7 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
     if (rga_osd_data[rid].enable)
       rga_osd_cnt--;
     if (rga_osd_cnt < 0) {
-      RKMEDIA_LOGW("[JPEG]: jpeg osd cnt incorrect!\n");
+      RKMEDIA_LOGW("MPP Encoder[OSD EX]: osd cnt incorrect!\n");
       rga_osd_cnt = 0;
     }
     rga_osd_data[rid].enable = 0;
@@ -927,9 +927,8 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
     rga_osd_data[rid].data =
         MediaBuffer::Alloc(total_size, MediaBuffer::MemType::MEM_HARD_WARE);
     if (!rga_osd_data[rid].data) {
-      RKMEDIA_LOGW("[JPEG]: jpeg osd: no space left!\n");
+      RKMEDIA_LOGW("MPP Encoder[OSD EX]: no space left!\n");
       return -ENOMEM;
-      ;
     }
     rga_osd_data[rid].data->BeginCPUAccess(true);
     memcpy(rga_osd_data[rid].data->GetPtr(), rdata->buffer, total_size);
@@ -939,7 +938,7 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
   if (!rga_osd_data[rid].enable)
     rga_osd_cnt++;
   if (rga_osd_cnt > OSD_REGIONS_CNT) {
-    RKMEDIA_LOGW("[JPEG]: Osd: rga osd cnt > OSD_REGIONS_CNT\n");
+    RKMEDIA_LOGW("MPP Encoder[OSD EX]: osd cnt > OSD_REGIONS_CNT\n");
     rga_osd_cnt = OSD_REGIONS_CNT;
   }
   rga_osd_data[rid].pos_x = rdata->pos_x;
@@ -1013,13 +1012,13 @@ int MPPEncoder::RgaOsdRegionProcess(ImageBuffer *hw_buffer) {
       STATUS = improcess(src, src, pat, src_rect, src_rect, pat_rect,
                          IM_ALPHA_BLEND_DST_OVER);
       if (STATUS != IM_STATUS_SUCCESS) {
-        RKMEDIA_LOGE("[JPEG]: osd: blend failed!\n");
+        RKMEDIA_LOGE("MPP Encoder[OSD EX]: do overlay failed!\n");
         break;
       }
     } else if (rga_osd_data[i].region_type == REGION_TYPE_COVER_EX) {
       STATUS = imfill(src, src_rect, ARGBTOABGR(rga_osd_data[i].cover_color));
       if (STATUS != IM_STATUS_SUCCESS) {
-        RKMEDIA_LOGE("[JPEG]: osd: fill color failed!\n");
+        RKMEDIA_LOGE("MPP Encoder[OSD EX]: do cover failed!\n");
         break;
       }
     }
