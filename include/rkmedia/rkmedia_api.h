@@ -59,6 +59,13 @@ typedef struct rkMPP_CHN_S {
   RK_S32 s32ChnId;
 } MPP_CHN_S;
 
+typedef struct rkMPP_FPS_ATTR_S {
+  RK_S32 s32FpsInNum;
+  RK_S32 s32FpsInDen;
+  RK_S32 s32FpsOutNum;
+  RK_S32 s32FpsOutDen;
+} MPP_FPS_ATTR_S;
+
 /********************************************************************
  * SYS Ctrl api
  ********************************************************************/
@@ -68,17 +75,17 @@ _CAPI RK_S32 RK_MPI_SYS_Bind(const MPP_CHN_S *pstSrcChn,
                              const MPP_CHN_S *pstDestChn);
 _CAPI RK_S32 RK_MPI_SYS_UnBind(const MPP_CHN_S *pstSrcChn,
                                const MPP_CHN_S *pstDestChn);
-
 _CAPI RK_S32 RK_MPI_SYS_RegisterOutCb(const MPP_CHN_S *pstChn, OutCbFunc cb);
 _CAPI RK_S32 RK_MPI_SYS_RegisterEventCb(const MPP_CHN_S *pstChn,
                                         RK_VOID *pHandle, EventCbFunc cb);
-
 _CAPI RK_S32 RK_MPI_SYS_SendMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID,
                                         MEDIA_BUFFER buffer);
 _CAPI RK_S32 RK_MPI_SYS_StartGetMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID);
 _CAPI RK_S32 RK_MPI_SYS_StopGetMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID);
 _CAPI MEDIA_BUFFER RK_MPI_SYS_GetMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID,
                                              RK_S32 s32MilliSec);
+_CAPI RK_S32 RK_MPI_SYS_SetFrameRate(MOD_ID_E enModID, RK_S32 s32ChnID,
+                                     MPP_FPS_ATTR_S *pstFpsAttr);
 
 _CAPI RK_S32 RK_MPI_LOG_SetLevelConf(LOG_LEVEL_CONF_S *pstConf);
 _CAPI RK_S32 RK_MPI_LOG_GetLevelConf(LOG_LEVEL_CONF_S *pstConf);
