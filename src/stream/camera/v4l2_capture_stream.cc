@@ -9,6 +9,8 @@
 #include "utils.h"
 #include "v4l2_stream.h"
 
+#include "rga_filter.h"
+
 #define FMT_NUM_PLANES 2
 
 namespace easymedia {
@@ -464,6 +466,30 @@ std::shared_ptr<MediaBuffer> V4L2CaptureStream::Read() {
     ret_buf->SetValidSize(bytes_used);
     if (V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE == capture_type)
       ret_buf->SetDbgInfoSize(bytes_used_plane1);
+
+    /* set cover */
+    param_mtx.lock();
+    std::vector<ImageBorder> cur_lines = lines;
+    param_mtx.unlock();
+    for (auto &line : cur_lines) {
+      int x, y, w, h;
+      x = line.x;
+      y = line.y;
+      w = line.w;
+      h = line.h;
+      if (x + w > width || y + h > height)
+        continue;
+      rga_info_t dst_info;
+      memset(&dst_info, 0, sizeof(dst_info));
+      dst_info.fd = ret_buf->GetFD();
+      if (dst_info.fd < 0)
+        dst_info.virAddr = ret_buf->GetPtr();
+      dst_info.mmuFlag = 1;
+      dst_info.color = line.color;
+      rga_set_rect(&dst_info.rect, x, y, w, h, width, height,
+                   get_rga_format(pix_fmt));
+      RgaFilter::gRkRga.RkRgaCollorFill(&dst_info);
+    }
   } else {
     if (v4l2_ctx->IoCtrl(VIDIOC_QBUF, &buf) < 0)
       RKMEDIA_LOGE("%s, index=%d, ioctl(VIDIOC_QBUF): %m\n", dev, buf.index);

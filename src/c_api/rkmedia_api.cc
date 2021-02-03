@@ -1923,6 +1923,41 @@ RK_S32 RK_MPI_VI_DisableUserPic(VI_CHN ViChn) {
   return ret ? -RK_ERR_VI_ILLEGAL_PARAM : RK_ERR_SYS_OK;
 }
 
+RK_S32 RK_MPI_VI_RGN_SetCover(VI_PIPE ViPipe, VI_CHN ViChn,
+                              const OSD_REGION_INFO_S *pstRgnInfo,
+                              const COVER_INFO_S *pstCoverInfo) {
+  if ((ViPipe < 0) || (ViChn < 0) || (ViChn > VI_MAX_CHN_NUM))
+    return -RK_ERR_VI_INVALID_CHNID;
+
+  if (!pstRgnInfo || !pstCoverInfo)
+    return -RK_ERR_VI_ILLEGAL_PARAM;
+
+  g_vi_mtx.lock();
+  if (g_vi_chns[ViChn].status < CHN_STATUS_OPEN) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_BUSY;
+  }
+
+  if (!g_vi_chns[ViChn].rkmedia_flow) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_NOTREADY;
+  }
+
+  ImageBorder line;
+  memset(&line, 0, sizeof(ImageBorder));
+  line.x = pstRgnInfo->u32PosX;
+  line.y = pstRgnInfo->u32PosY;
+  line.w = pstRgnInfo->u32Width;
+  line.h = pstRgnInfo->u32Height;
+  line.color = pstCoverInfo->u32Color;
+  int ret =
+      g_vi_chns[ViChn].rkmedia_flow->Control(easymedia::S_RGA_LINE_INFO, &line);
+
+  g_vi_mtx.unlock();
+
+  return ret ? -RK_ERR_VI_ILLEGAL_PARAM : RK_ERR_SYS_OK;
+}
+
 /********************************************************************
  * Venc api
  ********************************************************************/

@@ -147,7 +147,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
   return ret;
 }
 RgaFilter::~RgaFilter() { RgaFilter::gRkRga.RkRgaDeInit(); }
-static int get_rga_format(PixelFormat f) {
+int get_rga_format(PixelFormat f) {
   static std::map<PixelFormat, int> rga_format_map = {
       {PIX_FMT_YUV420P, RK_FORMAT_YCbCr_420_P},
       {PIX_FMT_NV12, RK_FORMAT_YCbCr_420_SP},

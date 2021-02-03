@@ -107,6 +107,9 @@ _CAPI RK_S32 RK_MPI_VI_SetUserPic(VI_CHN ViChn,
                                  VI_USERPIC_ATTR_S *pstUsrPicAttr);
 _CAPI RK_S32 RK_MPI_VI_EnableUserPic(VI_CHN ViChn);
 _CAPI RK_S32 RK_MPI_VI_DisableUserPic(VI_CHN ViChn);
+_CAPI RK_S32 RK_MPI_VI_RGN_SetCover(VI_PIPE ViPipe, VI_CHN ViChn,
+                                    const OSD_REGION_INFO_S *pstRgnInfo,
+                                    const COVER_INFO_S *pstCoverInfo);
 
 /********************************************************************
  * Venc api

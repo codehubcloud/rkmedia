@@ -55,6 +55,8 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
              ImageRegionLuma *region_luma, ImageRect *src_rect = nullptr,
              ImageRect *dst_rect = nullptr, int rotate = 0, int hide = 0);
 
+int get_rga_format(PixelFormat f);
+
 } // namespace easymedia
 
 #endif // #ifndef EASYMEDIA_RGA_H_

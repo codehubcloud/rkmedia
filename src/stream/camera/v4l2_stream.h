@@ -98,6 +98,8 @@ protected:
   std::shared_ptr<V4L2MediaCtl> v4l2_medctl;
   std::shared_ptr<MediaBuffer> user_picture;
   int enable_user_picture;
+  ConditionLockMutex param_mtx;
+  std::vector<ImageBorder> lines;
 };
 
 } // namespace easymedia

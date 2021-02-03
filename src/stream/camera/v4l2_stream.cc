@@ -195,6 +195,16 @@ int V4L2Stream::IoCtrl(unsigned long int request, ...) {
     enable_user_picture = 0;
     return 0;
   }
+  case S_RGA_LINE_INFO: {
+    va_start(vl, request);
+    void *arg = va_arg(vl, void *);
+    va_end(vl);
+    ImageBorder *line = (ImageBorder *)arg;
+    param_mtx.lock();
+    lines.push_back(*line);
+    param_mtx.unlock();
+    return 0;
+  }
   }
   return -1;
 }
