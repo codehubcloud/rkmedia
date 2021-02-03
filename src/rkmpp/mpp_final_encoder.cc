@@ -192,6 +192,7 @@ bool MPPMJPEGConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
 
   if (cfg.type == Type::Image) {
     RKMEDIA_LOGI("MPP Encoder[JPEG]: config for JPEG...\n");
+    vid_cfg = cfg.vid_cfg;
     img_cfg = cfg.img_cfg;
     img_info = cfg.img_cfg.image_info;
     ENCODER_CFG_CHECK(img_cfg.qfactor, 1, 99, 70, "qfactor");
@@ -238,6 +239,25 @@ bool MPPMJPEGConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
     return false;
   }
 
+  MppEncRotationCfg rotation = MPP_ENC_ROT_0;
+  switch (vid_cfg.rotation) {
+  case 0:
+    rotation = MPP_ENC_ROT_0;
+    RKMEDIA_LOGI("MPP Encoder[JPEG]: rotaion = 0\n");
+    break;
+  case 90:
+    RKMEDIA_LOGI("MPP Encoder[JPEG]: rotaion = 90\n");
+    rotation = MPP_ENC_ROT_90;
+    break;
+  case 270:
+    RKMEDIA_LOGI("MPP Encoder[JPEG]: rotaion = 270\n");
+    rotation = MPP_ENC_ROT_270;
+    break;
+  default:
+    RKMEDIA_LOGE("MPP Encoder[JPEG]: rotaion(%d) is invalid!\n", vid_cfg.rotation);
+    return false;
+  }
+
   ENCODER_CFG_CHECK(img_info.width, 1, 8192, ENCODER_CFG_INVALID, "width");
   ENCODER_CFG_CHECK(img_info.height, 1, 8192, ENCODER_CFG_INVALID, "height");
   ENCODER_CFG_CHECK(img_info.vir_width, 1, 8192, img_info.width, "virWidth");
@@ -272,6 +292,7 @@ bool MPPMJPEGConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:hor_stride", line_size);
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:ver_stride", img_info.vir_height);
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:format", pic_type);
+  ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:rotation", rotation);
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "rc:mode", rc_mode); // default fixqp.
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "jpeg:q_factor", img_cfg.qfactor);
   if (cfg.type == Type::Video) {

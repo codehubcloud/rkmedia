@@ -118,6 +118,10 @@ bool ParseMediaConfigFromMap(std::map<std::string, std::string> &params,
     GET_STRING_TO_INT(img_cfg.qfactor, params, KEY_JPEG_QFACTOR, 0)
     img_cfg.codec_type = codec_type;
     mc.type = Type::Image;
+
+    // for pass "rotation" info frome video_config
+    VideoConfig &vid_cfg = mc.vid_cfg;
+    GET_STRING_TO_INT(vid_cfg.rotation, params, KEY_ROTATION, 0)
   } else if (video_in) {
     VideoConfig &vid_cfg = mc.vid_cfg;
     ImageConfig &img_cfg = vid_cfg.image_cfg;

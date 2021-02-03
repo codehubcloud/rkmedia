@@ -54,7 +54,7 @@ static void set_argb8888_buffer(RK_U32 *buf, RK_U32 size, RK_U32 color) {
     *(buf + i) = color;
 }
 
-static RK_CHAR optstr[] = "?::a::w:h:W:H:o:I:M:";
+static RK_CHAR optstr[] = "?::a::w:h:W:H:o:I:M:r:";
 static const struct option long_options[] = {
     {"aiq", optional_argument, NULL, 'a'},
     {"width", required_argument, NULL, 'w'},
@@ -64,6 +64,7 @@ static const struct option long_options[] = {
     {"output", required_argument, NULL, 'o'},
     {"camid", required_argument, NULL, 'I'},
     {"multictx", required_argument, NULL, 'M'},
+    {"rotation", required_argument, NULL, 'r'},
     {"help", optional_argument, NULL, '?'},
     {NULL, 0, NULL, 0},
 };
@@ -104,6 +105,7 @@ static void print_usage(const RK_CHAR *name) {
   printf("\t-w | --width: destination width, Default:720\n");
   printf("\t-h | --height: destination height, Default:480\n");
   printf("\t-o | --output: output dirpath, Default:/tmp/\n");
+  printf("\t-r | --rotation: rotation control, Default:0. Values:0/90/180/270\n");
   printf("\t tip: destination resolution should not over 4096*4096\n");
 }
 
@@ -115,12 +117,14 @@ int main(int argc, char *argv[]) {
   RK_U32 u32DstHeight = 480;
   IMAGE_TYPE_E enPixFmt = IMAGE_TYPE_NV12;
   const RK_CHAR *pcVideoNode = "rkispp_scale0";
+  const RK_CHAR *pcIqFileDir = NULL;
   RK_S32 s32CamId = 0;
+  RK_U32 u32Rotation = 0;
 #ifdef RKAIQ
   RK_BOOL bMultictx = RK_FALSE;
 #endif
   int c;
-  char *iq_file_dir = NULL;
+
   while ((c = getopt_long(argc, argv, optstr, long_options, NULL)) != -1) {
     const char *tmp_optarg = optarg;
     switch (c) {
@@ -129,28 +133,31 @@ int main(int argc, char *argv[]) {
         tmp_optarg = argv[optind++];
       }
       if (tmp_optarg) {
-        iq_file_dir = (char *)tmp_optarg;
+        pcIqFileDir = (char *)tmp_optarg;
       } else {
-        iq_file_dir = "/oem/etc/iqfiles/";
+        pcIqFileDir = "/oem/etc/iqfiles/";
       }
       break;
     case 'w':
-      u32DstWidth = atoi(optarg);
+      u32DstWidth = (RK_U32)atoi(optarg);
       break;
     case 'h':
-      u32DstHeight = atoi(optarg);
+      u32DstHeight = (RK_U32)atoi(optarg);
       break;
     case 'W':
-      u32SrcWidth = atoi(optarg);
+      u32SrcWidth = (RK_U32)atoi(optarg);
       break;
     case 'H':
-      u32SrcHeight = atoi(optarg);
+      u32SrcHeight = (RK_U32)atoi(optarg);
       break;
     case 'o':
       g_pOutPath = optarg;
       break;
     case 'I':
       s32CamId = atoi(optarg);
+      break;
+    case 'r':
+      u32Rotation = (RK_U32)atoi(optarg);
       break;
 #ifdef RKAIQ
     case 'M':
@@ -170,19 +177,39 @@ int main(int argc, char *argv[]) {
   printf("#u32SrcHeight: %d\n", u32SrcHeight);
   printf("#u32DstWidth: %d\n", u32DstWidth);
   printf("#u32DstHeight: %d\n", u32DstHeight);
+  printf("#u32Rotation: %d\n", u32Rotation);
   printf("#OutPath: %s\n", g_pOutPath);
   printf("#CameraIdx: %d\n\n", s32CamId);
 
-  if (iq_file_dir) {
+  if (pcIqFileDir) {
 #ifdef RKAIQ
-    printf("#Rkaiq XML DirPath: %s\n", iq_file_dir);
+    printf("#Rkaiq XML DirPath: %s\n", pcIqFileDir);
     printf("#bMultictx: %d\n\n", bMultictx);
     rk_aiq_working_mode_t hdr_mode = RK_AIQ_WORKING_MODE_NORMAL;
     int fps = 30;
-    SAMPLE_COMM_ISP_Init(s32CamId, hdr_mode, bMultictx, iq_file_dir);
+    SAMPLE_COMM_ISP_Init(s32CamId, hdr_mode, bMultictx, pcIqFileDir);
     SAMPLE_COMM_ISP_Run(s32CamId);
     SAMPLE_COMM_ISP_SetFrameRate(s32CamId, fps);
 #endif
+  }
+
+  VENC_ROTATION_E enRotation;
+  switch (u32Rotation) {
+    case 0:
+      enRotation = VENC_ROTATION_0;
+      break;
+    case 90:
+      enRotation = VENC_ROTATION_90;
+      break;
+    case 180:
+      enRotation = VENC_ROTATION_180;
+      break;
+    case 270:
+      enRotation = VENC_ROTATION_270;
+      break;
+    default:
+      printf("Invalid rotation(%d), should be 0/90/180/270\n", u32Rotation);
+      return -1;
   }
 
   ret = RK_MPI_SYS_Init();
@@ -217,7 +244,7 @@ int main(int argc, char *argv[]) {
   venc_chn_attr.stVencAttr.stAttrJpege.u32ZoomHeight = u32DstHeight;
   venc_chn_attr.stVencAttr.stAttrJpege.u32ZoomVirWidth = u32DstWidth;
   venc_chn_attr.stVencAttr.stAttrJpege.u32ZoomVirHeight = u32DstHeight;
-  // venc_chn_attr.stVencAttr.enRotation = VENC_ROTATION_90;
+  venc_chn_attr.stVencAttr.enRotation = enRotation;
   ret = RK_MPI_VENC_CreateChn(0, &venc_chn_attr);
   if (ret) {
     printf("Create Venc failed! ret=%d\n", ret);
@@ -317,7 +344,7 @@ int main(int argc, char *argv[]) {
   RK_MPI_VENC_DestroyChn(0);
   RK_MPI_VI_DisableChn(s32CamId, 1);
 
-  if (iq_file_dir) {
+  if (pcIqFileDir) {
 #ifdef RKAIQ
     SAMPLE_COMM_ISP_Stop(s32CamId);
 #endif
