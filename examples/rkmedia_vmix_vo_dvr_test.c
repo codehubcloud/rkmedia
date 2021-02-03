@@ -75,6 +75,10 @@ RECT_S line_2x2[2] = {
     {WIDTH / 2, 0, 2, HEIGHT},
 };
 
+RECT_S area_1x1[1] = {
+    {0, 0, WIDTH, HEIGHT},
+};
+
 static MEDIA_BUFFER osd_mb[2];
 static pthread_t osd_th;
 
@@ -496,6 +500,16 @@ int main(int argc, char *argv[]) {
              line_2x2, ARRAY_ELEMS(line_2x2));
     usleep(5000000);
     dvr_unbind(input, ARRAY_ELEMS(dvr8), ARRAY_ELEMS(area_2x2));
+
+    /* display 1 area */
+    for (RK_U16 i = 0; i < 8; i++) {
+      memset(input, 0, sizeof(input));
+      input[0] = i; // set which camera to display
+      dvr_bind(input, dvr8, ARRAY_ELEMS(dvr8), area_1x1, ARRAY_ELEMS(area_1x1),
+               NULL, 0);
+      usleep(5000000);
+      dvr_unbind(input, ARRAY_ELEMS(dvr8), ARRAY_ELEMS(area_1x1));
+    }
   }
 
   dvr_disable(dvr8, ARRAY_ELEMS(dvr8));
