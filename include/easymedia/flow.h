@@ -162,6 +162,31 @@ public:
   CallBackHandler GetUserHandler() { return user_handler_; }
   UserCallBack GetUserCallBack() { return user_callback_; }
 
+  int SetInputFpsControl(int in, int out) {
+    if (!in || (out > in)) {
+      RKMEDIA_LOGE("Flow:%s: invalid fps(%d --> %d)\n",
+                   GetFlowTag(), in, out);
+      return -1;
+    }
+
+    if ((in < 0) || (out < 0)) {
+      in = -1;
+      out = -1;
+    }
+
+    fps_in = in;
+    fps_out = out;
+    // reset fps cnt for new fps cfg.
+    fps_cnt = -1;
+    return 0;
+  }
+
+  int GetInputFpsControl(int &in, int &out) {
+    in = fps_in;
+    out = fps_out;
+    return 0;
+  }
+
   // Control the number of executions of threads inside Flow
   // _run_times: -1, Endless loop; 0, skip process; > 0, do process cnt.
   int SetRunTimes(int _run_times);
@@ -273,6 +298,11 @@ protected:
 public:
   CallBackHandler event_handler2_;
   EventCallBack event_callback_;
+
+  // support fps control for input buffer
+  int fps_in;
+  int fps_out;
+  int fps_cnt; // Used for frame rate statistics
 
 private:
   volatile bool enable;

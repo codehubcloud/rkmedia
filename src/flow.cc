@@ -351,6 +351,7 @@ const FunctionProcess Flow::void_transaction00 = void_transaction<0, 0>;
 Flow::Flow()
     : out_slot_num(0), input_slot_num(0), down_flow_num(0),
       waite_down_flow(true), event_handler2_(nullptr), event_callback_(nullptr),
+      fps_in(-1), fps_out(-1), fps_cnt(-1),
       enable(true), quit(false), event_handler_(nullptr),
       play_video_handler_(nullptr), play_audio_handler_(nullptr),
       user_handler_(nullptr), user_callback_(nullptr), out_handler_(nullptr),
@@ -781,12 +782,35 @@ void Flow::RemoveDownFlow(std::shared_ptr<Flow> down) {
 }
 
 void Flow::SendInput(std::shared_ptr<MediaBuffer> &input, int in_slot_index) {
+  int drop_by_fps_ctrl = 0;
+
   if (in_slot_index < 0 || in_slot_index >= input_slot_num) {
     errno = EINVAL;
     RKMEDIA_LOGE("Input slot[%d] is vaild!\n", in_slot_index);
     return;
   }
   if (enable) {
+    // fps control
+    if (fps_out == 0) {
+      RKMEDIA_LOGD("%s: %s: drop all buffer(fps_out=0)\n", GetFlowTag(), __func__);
+      return;
+    } else if ((fps_in > 0) && (fps_out > 0)) {
+      if (fps_cnt < 0)
+        fps_cnt = fps_in - fps_out;
+
+      fps_cnt += fps_out;
+      if (fps_cnt < fps_in)
+        drop_by_fps_ctrl = 1;
+      else
+        fps_cnt -= fps_in;
+    }
+
+    if (drop_by_fps_ctrl) {
+      RKMEDIA_LOGD("%s: %s: drop buffer by fps ctrl(%d --> %d)\n",
+                   GetFlowTag(), __func__, fps_in, fps_out);
+      return;
+    }
+
     auto &in = v_input[in_slot_index];
 #ifdef RKMEDIA_TIMESTAMP_DEBUG
     if (input) {

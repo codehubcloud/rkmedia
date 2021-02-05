@@ -1378,6 +1378,99 @@ RK_S32 RK_MPI_SYS_SendMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID,
   return RK_ERR_SYS_OK;
 }
 
+RK_S32 RK_MPI_SYS_SetFrameRate(MOD_ID_E enModID, RK_S32 s32ChnID,
+                               MPP_FPS_ATTR_S *pstFpsAttr) {
+  RkmediaChannel *target_chn = NULL;
+  std::mutex *target_mutex = NULL;
+
+  if (!pstFpsAttr)
+    return -RK_ERR_SYS_ILLEGAL_PARAM;
+
+  RK_S32 s32FpsInRatio = pstFpsAttr->s32FpsInNum * pstFpsAttr->s32FpsOutDen;
+  RK_S32 s32FpsOutRatio = pstFpsAttr->s32FpsOutNum * pstFpsAttr->s32FpsInDen;
+
+  if (s32FpsInRatio < s32FpsOutRatio)
+    return -RK_ERR_SYS_ILLEGAL_PARAM;
+
+  switch (enModID) {
+  case RK_ID_VENC:
+    if (s32ChnID < 0 || s32ChnID >= VENC_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_venc_chns[s32ChnID];
+    target_mutex = &g_venc_mtx;
+    break;
+  case RK_ID_AENC:
+    if (s32ChnID < 0 || s32ChnID > AENC_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_aenc_chns[s32ChnID];
+    target_mutex = &g_aenc_mtx;
+    break;
+  case RK_ID_ALGO_MD:
+    if (s32ChnID < 0 || s32ChnID > ALGO_MD_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_algo_md_chns[s32ChnID];
+    target_mutex = &g_algo_md_mtx;
+    break;
+  case RK_ID_ALGO_OD:
+    if (s32ChnID < 0 || s32ChnID > ALGO_OD_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_algo_od_chns[s32ChnID];
+    target_mutex = &g_algo_od_mtx;
+    break;
+  case RK_ID_ADEC:
+    if (s32ChnID < 0 || s32ChnID > ADEC_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_adec_chns[s32ChnID];
+    target_mutex = &g_adec_mtx;
+    break;
+  case RK_ID_AO:
+    if (s32ChnID < 0 || s32ChnID > AO_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_ao_chns[s32ChnID];
+    target_mutex = &g_ao_mtx;
+    break;
+  case RK_ID_RGA:
+    if (s32ChnID < 0 || s32ChnID > RGA_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_rga_chns[s32ChnID];
+    target_mutex = &g_rga_mtx;
+    break;
+  case RK_ID_VO:
+    if (s32ChnID < 0 || s32ChnID > VO_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_vo_chns[s32ChnID];
+    target_mutex = &g_vo_mtx;
+    break;
+  case RK_ID_VDEC:
+    if (s32ChnID < 0 || s32ChnID > VDEC_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_vdec_chns[s32ChnID];
+    target_mutex = &g_vdec_mtx;
+    break;
+  default:
+    return -RK_ERR_SYS_NOT_SUPPORT;
+  }
+
+  target_mutex->lock();
+  if (target_chn->status < CHN_STATUS_OPEN) {
+    RKMEDIA_LOGE("%s Mode[%s]:Chn[%d] in status[%d], "
+                 "this operation is not allowed!\n",
+                 __func__, ModIdToString(enModID), s32ChnID,
+                 target_chn->status);
+    target_mutex->unlock();
+    return -RK_ERR_SYS_NOT_PERM;
+  }
+
+  RK_S32 ret = 0;
+  ret = target_chn->rkmedia_flow->SetInputFpsControl(s32FpsInRatio,
+                                                     s32FpsOutRatio);
+  target_mutex->unlock();
+  if (ret)
+    return -RK_ERR_SYS_ILLEGAL_PARAM;
+
+  return RK_ERR_SYS_OK;
+}
+
 RK_S32 RK_MPI_LOG_SetLevelConf(LOG_LEVEL_CONF_S *pstConf) {
   if (!strcmp(pstConf->cModName, "all")) {
     for (int i = 0; i < LOG_MOD_MAX_NUM; i++) {
