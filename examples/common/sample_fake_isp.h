@@ -9,6 +9,7 @@
 
 #ifdef RKAIQ
 #include <rk_aiq_user_api_sysctl.h>
+#include "rk_aiq_user_api_ahdr.h"
 
 #ifdef __cplusplus
 extern "C" {
