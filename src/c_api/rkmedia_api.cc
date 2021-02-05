@@ -2223,10 +2223,12 @@ static RK_S32 RkmediaCreateJpegLight(RkmediaChannel *VenChn) {
       (stVencChnAttr->stVencAttr.enType != RK_CODEC_TYPE_MJPEG))
     return -RK_ERR_VENC_ILLEGAL_PARAM;
 
+#if 0
   if ((stVencChnAttr->stVencAttr.enRotation != VENC_ROTATION_0)) {
     RKMEDIA_LOGE("Venc[%d]: JpegLT: rotation not support!\n", VenChn->chn_id);
     return -RK_ERR_VENC_NOT_SUPPORT;
   }
+#endif
 
   std::shared_ptr<easymedia::Flow> video_jpeg_flow;
   RK_U32 u32InFpsNum = 1;
@@ -2243,6 +2245,7 @@ static RK_S32 RkmediaCreateJpegLight(RkmediaChannel *VenChn) {
   RK_S32 vir_height = stVencChnAttr->stVencAttr.u32VirHeight;
   std::string pixel_format =
       ImageTypeToString(stVencChnAttr->stVencAttr.imageType);
+  VENC_ROTATION_E enRotation = stVencChnAttr->stVencAttr.enRotation;
 
   if (stVencChnAttr->stVencAttr.enType == RK_CODEC_TYPE_MJPEG) {
     // MJPEG:
@@ -2297,6 +2300,7 @@ static RK_S32 RkmediaCreateJpegLight(RkmediaChannel *VenChn) {
   PARAM_STRING_APPEND_TO(enc_param, KEY_BUFFER_HEIGHT, video_height);
   PARAM_STRING_APPEND_TO(enc_param, KEY_BUFFER_VIR_WIDTH, vir_width);
   PARAM_STRING_APPEND_TO(enc_param, KEY_BUFFER_VIR_HEIGHT, vir_height);
+  PARAM_STRING_APPEND_TO(enc_param, KEY_ROTATION, enRotation);
 
   if (stVencChnAttr->stVencAttr.enType == RK_CODEC_TYPE_MJPEG) {
     // MJPEG
@@ -2384,7 +2388,7 @@ RK_S32 RK_MPI_VENC_CreateChn(VENC_CHN VeChn, VENC_CHN_ATTR_S *stVencChnAttr) {
     RK_S32 ret;
     if ((stVencChnAttr->stVencAttr.imageType == IMAGE_TYPE_FBC0) ||
         (stVencChnAttr->stVencAttr.imageType == IMAGE_TYPE_FBC2) ||
-        (stVencChnAttr->stVencAttr.enRotation != VENC_ROTATION_0) ||
+        // (stVencChnAttr->stVencAttr.enRotation != VENC_ROTATION_0) ||
         ((stVencChnAttr->stVencAttr.stAttrJpege.u32ZoomWidth) &&
          (stVencChnAttr->stVencAttr.stAttrJpege.u32ZoomWidth !=
           stVencChnAttr->stVencAttr.u32PicWidth))) {
@@ -2633,10 +2637,12 @@ RK_S32 RK_MPI_VENC_CreateJpegLightChn(VENC_CHN VeChn,
       (stVencChnAttr->stVencAttr.enType != RK_CODEC_TYPE_MJPEG))
     return -RK_ERR_VENC_ILLEGAL_PARAM;
 
+#if 0
   if ((stVencChnAttr->stVencAttr.enRotation != VENC_ROTATION_0)) {
     RKMEDIA_LOGE("Venc[%d]: JpegLT: rotation not support!\n", VeChn);
     return -RK_ERR_VENC_NOT_SUPPORT;
   }
+#endif
 
   if (g_venc_chns[VeChn].status != CHN_STATUS_CLOSED) {
     return -RK_ERR_VENC_EXIST;
@@ -2659,6 +2665,7 @@ RK_S32 RK_MPI_VENC_CreateJpegLightChn(VENC_CHN VeChn,
   RK_S32 vir_height = stVencChnAttr->stVencAttr.u32VirHeight;
   std::string pixel_format =
       ImageTypeToString(stVencChnAttr->stVencAttr.imageType);
+  VENC_ROTATION_E enRotation = stVencChnAttr->stVencAttr.enRotation;
 
   if (stVencChnAttr->stVencAttr.enType == RK_CODEC_TYPE_MJPEG) {
     // MJPEG:
@@ -2722,6 +2729,7 @@ RK_S32 RK_MPI_VENC_CreateJpegLightChn(VENC_CHN VeChn,
   PARAM_STRING_APPEND_TO(enc_param, KEY_BUFFER_HEIGHT, video_height);
   PARAM_STRING_APPEND_TO(enc_param, KEY_BUFFER_VIR_WIDTH, vir_width);
   PARAM_STRING_APPEND_TO(enc_param, KEY_BUFFER_VIR_HEIGHT, vir_height);
+  PARAM_STRING_APPEND_TO(enc_param, KEY_ROTATION, enRotation);
 
   if (stVencChnAttr->stVencAttr.enType == RK_CODEC_TYPE_MJPEG) {
     // MJPEG
