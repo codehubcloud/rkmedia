@@ -9,6 +9,7 @@
 #include "rkmedia_api.h"
 #include "rkmedia_venc.h"
 
+static int index_raw = 0;
 static bool quit = false;
 static rk_aiq_sys_ctx_t *g_aiq_ctx = NULL;
 static const char *g_rkraw_file = NULL;
@@ -34,15 +35,14 @@ static void set_argb8888_buffer(RK_U32 *buf, RK_U32 size, RK_U32 color) {
 }
 
 void video_packet_cb(MEDIA_BUFFER mb) {
-  static RK_U32 jpeg_id = 0;
   printf("Get JPEG packet[%d]:ptr:%p, fd:%d, size:%zu, mode:%d, channel:%d, "
          "timestamp:%lld\n",
-         jpeg_id, RK_MPI_MB_GetPtr(mb), RK_MPI_MB_GetFD(mb),
+         index_raw, RK_MPI_MB_GetPtr(mb), RK_MPI_MB_GetFD(mb),
          RK_MPI_MB_GetSize(mb), RK_MPI_MB_GetModeID(mb),
          RK_MPI_MB_GetChannelID(mb), RK_MPI_MB_GetTimestamp(mb));
 
   char jpeg_path[64];
-  sprintf(jpeg_path, "/tmp/test_jpeg%d.jpeg", jpeg_id);
+  sprintf(jpeg_path, "/tmp/test_jpeg%d.jpeg", index_raw++);
   FILE *file = fopen(jpeg_path, "w");
   if (file) {
     fwrite(RK_MPI_MB_GetPtr(mb), 1, RK_MPI_MB_GetSize(mb), file);
@@ -50,19 +50,17 @@ void video_packet_cb(MEDIA_BUFFER mb) {
   }
 
   RK_MPI_MB_ReleaseBuffer(mb);
-  jpeg_id++;
 }
 
 void yuv_packet_cb(MEDIA_BUFFER mb) {
-  static RK_U32 nv12_id = 0;
   printf("Get NV12 packet[%d]:ptr:%p, fd:%d, size:%zu, mode:%d, channel:%d, "
          "timestamp:%lld\n",
-         nv12_id, RK_MPI_MB_GetPtr(mb), RK_MPI_MB_GetFD(mb),
+         index_raw, RK_MPI_MB_GetPtr(mb), RK_MPI_MB_GetFD(mb),
          RK_MPI_MB_GetSize(mb), RK_MPI_MB_GetModeID(mb),
          RK_MPI_MB_GetChannelID(mb), RK_MPI_MB_GetTimestamp(mb));
 
   char nv12_path[64];
-  sprintf(nv12_path, "/tmp/test_nv12_%d.yuv", nv12_id);
+  sprintf(nv12_path, "/tmp/test_nv12_%d.yuv", index_raw++);
   FILE *file = fopen(nv12_path, "w");
   if (file) {
     fwrite(RK_MPI_MB_GetPtr(mb), 1, RK_MPI_MB_GetSize(mb), file);
@@ -70,7 +68,6 @@ void yuv_packet_cb(MEDIA_BUFFER mb) {
   }
 
   RK_MPI_MB_ReleaseBuffer(mb);
-  nv12_id++;
 }
 
 void release_buffer(void *addr) {
@@ -378,10 +375,10 @@ int main(int argc, char *argv[]) {
 
   char cmd[64];
   int qfactor = 0;
-  int index = 0;
   VENC_JPEG_PARAM_S stJpegParam;
   printf("#Usage: input 'quit' to exit programe!\n"
          "peress any other key to capture one picture to file\n");
+
   while (!quit) {
     if (!g_video_node)
       break;
@@ -399,7 +396,7 @@ int main(int argc, char *argv[]) {
       printf(">>>>>>>>> enqueue raw file\n");
     } else if (g_subdev_node) {
       rk_aiq_uapi_sysctl_enqueueRkRawBuf(g_aiq_ctx,
-                                         (void *)rkraws[(index++ % 10)], false);
+                                         (void *)rkraws[(index_raw % 10)], false);
       printf(">>>>>>>>> enqueue raw fd\n");
     }
 #endif
