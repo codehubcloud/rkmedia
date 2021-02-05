@@ -59,7 +59,7 @@ public:
 #endif
 
 #ifdef RGA_OSD_ENABLE
-  int RgaOsdRegionSet(OsdRegionData *rdata);
+  int RgaOsdRegionSet(OsdRegionData *rdata, VideoConfig &vfg);
   int RgaOsdRegionProcess(ImageBuffer *hw_buffer);
 #endif
 

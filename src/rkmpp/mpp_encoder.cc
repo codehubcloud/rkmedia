@@ -891,7 +891,7 @@ static void OsdExSaveImg(RgaOsdData *osdRgn, int index) {
 }
 #endif // #ifndef NDEBUG
 
-int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
+int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata, VideoConfig &vfg) {
   if (!rdata)
     return -EINVAL;
 
@@ -922,6 +922,9 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
     return 0;
   }
 
+  int img_width = vfg.image_cfg.image_info.width;
+  int img_height = vfg.image_cfg.image_info.height;
+
   if (rdata->region_type == REGION_TYPE_OVERLAY_EX) {
     int total_size = rdata->width * rdata->height * 4; // rgab8888
     rga_osd_data[rid].data =
@@ -930,10 +933,51 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
       RKMEDIA_LOGW("MPP Encoder[OSD EX]: no space left!\n");
       return -ENOMEM;
     }
-    rga_osd_data[rid].data->BeginCPUAccess(true);
-    memcpy(rga_osd_data[rid].data->GetPtr(), rdata->buffer, total_size);
-    rga_osd_data[rid].data->EndCPUAccess(true);
-    rga_osd_data[rid].data->SetValidSize(total_size);
+
+    if (vfg.rotation == 0) {
+      rga_osd_data[rid].data->BeginCPUAccess(true);
+      memcpy(rga_osd_data[rid].data->GetPtr(), rdata->buffer, total_size);
+      rga_osd_data[rid].data->EndCPUAccess(true);
+      rga_osd_data[rid].data->SetValidSize(total_size);
+    } else {
+      IM_STATUS STATUS;
+      IM_USAGE usage;
+      rga_buffer_t src, dst;
+      int src_w, src_h;
+      int dst_w, dst_h;
+      memset(&src, 0, sizeof(src));
+      memset(&dst, 0, sizeof(dst));
+      src_w = rdata->width;
+      src_h = rdata->height;
+      switch (vfg.rotation) {
+      case 90:
+        dst_w = src_h;
+        dst_h = src_w;
+        usage = IM_HAL_TRANSFORM_ROT_270;
+        break;
+      case 180:
+        dst_w = src_w;
+        dst_h = src_h;
+        usage = IM_HAL_TRANSFORM_ROT_180;
+        break;
+      case 270:
+        dst_w = src_h;
+        dst_h = src_w;
+        usage = IM_HAL_TRANSFORM_ROT_90;
+        break;
+      default:
+        return -EINVAL;
+      }
+      src = wrapbuffer_virtualaddr(rdata->buffer, src_w, src_h,
+                                   RK_FORMAT_BGRA_8888);
+      dst = wrapbuffer_fd(rga_osd_data[rid].data->GetFD(), dst_w, dst_h,
+                          RK_FORMAT_BGRA_8888);
+      STATUS = imrotate(src, dst, usage);
+      if (STATUS != IM_STATUS_SUCCESS) {
+        RKMEDIA_LOGE("MPP Encoder[OSD EX]: osd rotate failed!\n");
+        return -EBUSY;
+      }
+    }
   }
   if (!rga_osd_data[rid].enable)
     rga_osd_cnt++;
@@ -941,10 +985,34 @@ int MPPEncoder::RgaOsdRegionSet(OsdRegionData *rdata) {
     RKMEDIA_LOGW("MPP Encoder[OSD EX]: osd cnt > OSD_REGIONS_CNT\n");
     rga_osd_cnt = OSD_REGIONS_CNT;
   }
-  rga_osd_data[rid].pos_x = rdata->pos_x;
-  rga_osd_data[rid].pos_y = rdata->pos_y;
-  rga_osd_data[rid].width = rdata->width;
-  rga_osd_data[rid].height = rdata->height;
+  switch (vfg.rotation) {
+  case 0:
+    rga_osd_data[rid].pos_x = rdata->pos_x;
+    rga_osd_data[rid].pos_y = rdata->pos_y;
+    rga_osd_data[rid].width = rdata->width;
+    rga_osd_data[rid].height = rdata->height;
+    break;
+  case 90:
+    rga_osd_data[rid].pos_x = rdata->pos_y;
+    rga_osd_data[rid].pos_y = img_height - rdata->width - rdata->pos_x;
+    rga_osd_data[rid].width = rdata->height;
+    rga_osd_data[rid].height = rdata->width;
+    break;
+  case 180:
+    rga_osd_data[rid].pos_x = img_width - rdata->width - rdata->pos_x;
+    rga_osd_data[rid].pos_y = img_height - rdata->height - rdata->pos_y;
+    rga_osd_data[rid].width = rdata->width;
+    rga_osd_data[rid].height = rdata->height;
+    break;
+  case 270:
+    rga_osd_data[rid].pos_x = img_width - rdata->height - rdata->pos_y;
+    rga_osd_data[rid].pos_y = rdata->pos_x;
+    rga_osd_data[rid].width = rdata->height;
+    rga_osd_data[rid].height = rdata->width;
+    break;
+  default:
+    return -EINVAL;
+  }
   rga_osd_data[rid].enable = rdata->enable;
   rga_osd_data[rid].inverse = rdata->inverse;
   rga_osd_data[rid].region_type = rdata->region_type;
