@@ -472,6 +472,8 @@ std::shared_ptr<MediaBuffer> V4L2CaptureStream::Read() {
     std::vector<ImageBorder> cur_lines = lines;
     param_mtx.unlock();
     for (auto &line : cur_lines) {
+      if (!line.enable)
+        continue;
       int x, y, w, h;
       x = line.x;
       y = line.y;

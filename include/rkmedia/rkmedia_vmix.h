@@ -35,6 +35,7 @@ typedef struct rkVMIX_LINE_INFO_S {
   RK_U32 u32LineCnt;
   RK_U32 u32Color;
   RECT_S stLines[VMIX_MAX_LINE_NUM];
+  RK_U8 u8Enable[VMIX_MAX_LINE_NUM];
 } VMIX_LINE_INFO_S;
 
 #ifdef __cplusplus

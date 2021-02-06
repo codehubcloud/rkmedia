@@ -1945,6 +1945,8 @@ RK_S32 RK_MPI_VI_RGN_SetCover(VI_PIPE ViPipe, VI_CHN ViChn,
 
   ImageBorder line;
   memset(&line, 0, sizeof(ImageBorder));
+  line.id = pstRgnInfo->enRegionId;
+  line.enable = pstRgnInfo->u8Enable;
   line.x = pstRgnInfo->u32PosX;
   line.y = pstRgnInfo->u32PosY;
   line.w = pstRgnInfo->u32Width;
@@ -5577,6 +5579,8 @@ RK_S32 RK_MPI_RGA_RGN_SetCover(RGA_CHN RgaChn,
 
   ImageBorder line;
   memset(&line, 0, sizeof(ImageBorder));
+  line.id = pstRgnInfo->enRegionId;
+  line.enable = pstRgnInfo->u8Enable;
   line.x = pstRgnInfo->u32PosX;
   line.y = pstRgnInfo->u32PosY;
   line.w = pstRgnInfo->u32Width;
@@ -6170,6 +6174,8 @@ RK_S32 RK_MPI_VMIX_SetLineInfo(VMIX_DEV VmDev, VMIX_CHN VmChn,
        i < VmLine.u32LineCnt && i < ARRAY_ELEMS(VmLine.stLines); i++) {
     ImageBorder line;
     memset(&line, 0, sizeof(ImageBorder));
+    line.id = i;
+    line.enable = VmLine.u8Enable[i];
     line.x = VmLine.stLines[i].s32X;
     line.y = VmLine.stLines[i].s32Y;
     line.w = VmLine.stLines[i].u32Width;
@@ -6746,6 +6752,8 @@ RK_S32 RK_MPI_VMIX_RGN_SetCover(VMIX_DEV VmDev, VMIX_CHN VmChn,
 
   ImageBorder line;
   memset(&line, 0, sizeof(ImageBorder));
+  line.id = pstRgnInfo->enRegionId;
+  line.enable = pstRgnInfo->u8Enable;
   line.priv = VmChn;
   line.x = pstRgnInfo->u32PosX;
   line.y = pstRgnInfo->u32PosY;

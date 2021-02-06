@@ -239,7 +239,17 @@ int RgaFilter::IoCtrl(unsigned long int request, ...) {
   case S_RGA_LINE_INFO: {
     ImageBorder *line = (ImageBorder *)arg;
     param_mtx.lock();
-    lines.push_back(*line);
+    int exist = 0;
+    for (auto it = lines.begin(); it != lines.end(); ++it) {
+      ImageBorder &l = *it;
+      if (l.id == line->id) {
+        exist = 1;
+        memcpy(&l, line, sizeof(ImageBorder));
+        break;
+      }
+    }
+    if (!exist)
+      lines.push_back(*line);
     param_mtx.unlock();
     break;
   }
@@ -404,6 +414,8 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
   }
 
   for (auto &line : lines) {
+    if (!line.enable)
+      continue;
     int x, y, w, h;
     if (dst_rect && line.offset) {
       x = dst_rect->x + line.x;

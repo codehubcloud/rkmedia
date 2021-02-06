@@ -146,10 +146,12 @@ int main(int argc, char *argv[]) {
   memset(&RngInfo, 0, sizeof(RngInfo));
   CoverInfo.enPixelFormat = PIXEL_FORMAT_ARGB_8888;
   CoverInfo.u32Color = 0xFFFF0000; // blue
+  RngInfo.enRegionId = REGION_ID_0;
   RngInfo.u32PosX = 0;
   RngInfo.u32PosY = 0;
   RngInfo.u32Width = 100;
   RngInfo.u32Height = 100;
+  RngInfo.u8Enable = 1;
   RK_MPI_VI_RGN_SetCover(s32CamId, 1, &RngInfo, &CoverInfo);
 
   // rga0 for primary plane
