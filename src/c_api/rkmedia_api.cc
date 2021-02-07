@@ -1929,8 +1929,9 @@ RK_S32 RK_MPI_VI_RGN_SetCover(VI_PIPE ViPipe, VI_CHN ViChn,
   if ((ViPipe < 0) || (ViChn < 0) || (ViChn > VI_MAX_CHN_NUM))
     return -RK_ERR_VI_INVALID_CHNID;
 
-  if (!pstRgnInfo || !pstCoverInfo)
+  if (!pstRgnInfo) {
     return -RK_ERR_VI_ILLEGAL_PARAM;
+  }
 
   g_vi_mtx.lock();
   if (g_vi_chns[ViChn].status < CHN_STATUS_OPEN) {
@@ -1951,7 +1952,8 @@ RK_S32 RK_MPI_VI_RGN_SetCover(VI_PIPE ViPipe, VI_CHN ViChn,
   line.y = pstRgnInfo->u32PosY;
   line.w = pstRgnInfo->u32Width;
   line.h = pstRgnInfo->u32Height;
-  line.color = pstCoverInfo->u32Color;
+  if (pstCoverInfo)
+    line.color = pstCoverInfo->u32Color;
   int ret =
       g_vi_chns[ViChn].rkmedia_flow->Control(easymedia::S_RGA_LINE_INFO, &line);
 
@@ -4274,6 +4276,15 @@ RK_MPI_VENC_RGN_SetPaletteId(VENC_CHN VeChn,
       (g_venc_chns[VeChn].bColorTblInit == RK_FALSE))
     return -RK_ERR_VENC_NOTREADY;
 
+  CODEC_TYPE_E enCodecType =
+      g_venc_chns[VeChn].venc_attr.attr.stVencAttr.enType;
+  if (((enCodecType == RK_CODEC_TYPE_MJPEG) ||
+       (enCodecType == RK_CODEC_TYPE_JPEG)) &&
+      (!g_venc_chns[VeChn].venc_attr.bFullFunc)) {
+    RKMEDIA_LOGE("Jpeg lt don't support SetPaletteId!\n");
+    return -RK_ERR_VENC_NOT_PERM;
+  }
+
   if (pstRgnInfo && !pstRgnInfo->u8Enable) {
     OsdRegionData rkmedia_osd_rgn;
     memset(&rkmedia_osd_rgn, 0, sizeof(rkmedia_osd_rgn));
@@ -5565,7 +5576,7 @@ RK_S32 RK_MPI_RGA_RGN_SetCover(RGA_CHN RgaChn,
   if ((RgaChn < 0) || (RgaChn > RGA_MAX_CHN_NUM))
     return -RK_ERR_RGA_INVALID_CHNID;
 
-  if (!pstRgnInfo || !pstCoverInfo)
+  if (!pstRgnInfo)
     return -RK_ERR_RGA_ILLEGAL_PARAM;
 
   g_rga_mtx.lock();
@@ -5587,7 +5598,8 @@ RK_S32 RK_MPI_RGA_RGN_SetCover(RGA_CHN RgaChn,
   line.y = pstRgnInfo->u32PosY;
   line.w = pstRgnInfo->u32Width;
   line.h = pstRgnInfo->u32Height;
-  line.color = pstCoverInfo->u32Color;
+  if (pstCoverInfo)
+    line.color = pstCoverInfo->u32Color;
   int ret = g_rga_chns[RgaChn].rkmedia_flow->Control(S_RGA_LINE_INFO, &line);
   if (ret) {
     g_rga_mtx.unlock();
@@ -6743,7 +6755,7 @@ RK_S32 RK_MPI_VMIX_RGN_SetCover(VMIX_DEV VmDev, VMIX_CHN VmChn,
   if ((VmChn < 0) || (VmChn > VMIX_MAX_CHN_NUM))
     return -RK_ERR_VMIX_INVALID_CHNID;
 
-  if (!pstRgnInfo || !pstCoverInfo)
+  if (!pstRgnInfo)
     return -RK_ERR_VMIX_ILLEGAL_PARAM;
 
   g_vmix_dev[VmDev].VmMtx.lock();
@@ -6761,7 +6773,8 @@ RK_S32 RK_MPI_VMIX_RGN_SetCover(VMIX_DEV VmDev, VMIX_CHN VmChn,
   line.y = pstRgnInfo->u32PosY;
   line.w = pstRgnInfo->u32Width;
   line.h = pstRgnInfo->u32Height;
-  line.color = pstCoverInfo->u32Color;
+  if (pstCoverInfo)
+    line.color = pstCoverInfo->u32Color;
   line.offset = 1;
   int ret = g_vmix_dev[VmDev].rkmedia_flow->Control(S_RGA_LINE_INFO, &line);
   if (ret) {
