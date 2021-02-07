@@ -142,7 +142,7 @@ void FlowCoroutine::RunOnce() {
       in_vector[i]->TimeStampRecord(node_name, gettimeofday());
     }
   }
-#endif //RKMEDIA_TIMESTAMP_DEBUG
+#endif // RKMEDIA_TIMESTAMP_DEBUG
 
   if (flow->GetRunTimesRemaining()) {
 #ifndef NDEBUG
@@ -289,10 +289,22 @@ void FlowCoroutine::SendBufferDown(Flow::FlowMap &fm,
     SendNullBufferDown(fm, in, flows);
     return;
   }
+  // send to sync flow first
   for (auto &f : flows) {
-    OutputHoldRelated(fm, fm.cached_buffer, in);
-    f.flow->SendInput(fm.cached_buffer, f.index_of_in);
+    auto &input = f.flow->v_input[f.index_of_in];
+    if (input.thread_model == Model::SYNC) {
+      OutputHoldRelated(fm, fm.cached_buffer, in);
+      f.flow->SendInput(fm.cached_buffer, f.index_of_in);
+    }
   }
+  for (auto &f : flows) {
+    auto &input = f.flow->v_input[f.index_of_in];
+    if (input.thread_model != Model::SYNC) {
+      OutputHoldRelated(fm, fm.cached_buffer, in);
+      f.flow->SendInput(fm.cached_buffer, f.index_of_in);
+    }
+  }
+
   fm.cached_buffer.reset();
 }
 
@@ -307,8 +319,16 @@ void FlowCoroutine::SendBufferDownFromDeque(
     return;
   for (auto &buffer : fm.cached_buffers) {
     OutputHoldRelated(fm, buffer, in);
-    for (auto &f : flows)
-      f.flow->SendInput(buffer, f.index_of_in);
+    for (auto &f : flows) {
+      auto &input = f.flow->v_input[f.index_of_in];
+      if (input.thread_model == Model::SYNC)
+        f.flow->SendInput(buffer, f.index_of_in);
+    }
+    for (auto &f : flows) {
+      auto &input = f.flow->v_input[f.index_of_in];
+      if (input.thread_model != Model::SYNC)
+        f.flow->SendInput(buffer, f.index_of_in);
+    }
   }
   fm.cached_buffers.clear();
 }
@@ -351,11 +371,11 @@ const FunctionProcess Flow::void_transaction00 = void_transaction<0, 0>;
 Flow::Flow()
     : out_slot_num(0), input_slot_num(0), down_flow_num(0),
       waite_down_flow(true), event_handler2_(nullptr), event_callback_(nullptr),
-      fps_in(-1), fps_out(-1), fps_cnt(-1),
-      enable(true), quit(false), event_handler_(nullptr),
-      play_video_handler_(nullptr), play_audio_handler_(nullptr),
-      user_handler_(nullptr), user_callback_(nullptr), out_handler_(nullptr),
-      out_callback_(nullptr), run_times(-1) {}
+      fps_in(-1), fps_out(-1), fps_cnt(-1), enable(true), quit(false),
+      event_handler_(nullptr), play_video_handler_(nullptr),
+      play_audio_handler_(nullptr), user_handler_(nullptr),
+      user_callback_(nullptr), out_handler_(nullptr), out_callback_(nullptr),
+      run_times(-1) {}
 
 Flow::~Flow() { StopAllThread(); }
 
@@ -452,7 +472,7 @@ void Flow::StartStream() {
 
 int Flow::SetRunTimes(int _run_times) {
   run_times = _run_times;
-  RKMEDIA_LOGI("Flow:%s set run_times to %d\n", flow_tag.c_str(), run_times);
+  RKMEDIA_LOGD("Flow:%s set run_times to %d\n", flow_tag.c_str(), run_times);
   return run_times;
 }
 
@@ -792,7 +812,8 @@ void Flow::SendInput(std::shared_ptr<MediaBuffer> &input, int in_slot_index) {
   if (enable) {
     // fps control
     if (fps_out == 0) {
-      RKMEDIA_LOGD("%s: %s: drop all buffer(fps_out=0)\n", GetFlowTag(), __func__);
+      RKMEDIA_LOGD("%s: %s: drop all buffer(fps_out=0)\n", GetFlowTag(),
+                   __func__);
       return;
     } else if ((fps_in > 0) && (fps_out > 0)) {
       if (fps_cnt < 0)
@@ -806,8 +827,8 @@ void Flow::SendInput(std::shared_ptr<MediaBuffer> &input, int in_slot_index) {
     }
 
     if (drop_by_fps_ctrl) {
-      RKMEDIA_LOGD("%s: %s: drop buffer by fps ctrl(%d --> %d)\n",
-                   GetFlowTag(), __func__, fps_in, fps_out);
+      RKMEDIA_LOGD("%s: %s: drop buffer by fps ctrl(%d --> %d)\n", GetFlowTag(),
+                   __func__, fps_in, fps_out);
       return;
     }
 
