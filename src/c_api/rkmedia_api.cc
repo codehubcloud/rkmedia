@@ -5367,6 +5367,7 @@ RK_S32 RK_MPI_RGA_CreateChn(RGA_CHN RgaChn, RGA_ATTR_S *pstRgaAttr) {
   }
   g_rga_chns[RgaChn].rkmedia_flow->SetOutputCallBack(&g_rga_chns[RgaChn],
                                                      FlowOutputCallback);
+  RkmediaChnInitBuffer(&g_rga_chns[RgaChn]);
   g_rga_chns[RgaChn].status = CHN_STATUS_OPEN;
   g_rga_mtx.unlock();
   RKMEDIA_LOGI("%s: Enable RGA[%d], Rect<%d,%d,%d,%d> End...\n", __func__,
