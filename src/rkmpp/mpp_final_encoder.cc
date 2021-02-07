@@ -254,7 +254,8 @@ bool MPPMJPEGConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
     rotation = MPP_ENC_ROT_270;
     break;
   default:
-    RKMEDIA_LOGE("MPP Encoder[JPEG]: rotaion(%d) is invalid!\n", vid_cfg.rotation);
+    RKMEDIA_LOGE("MPP Encoder[JPEG]: rotaion(%d) is invalid!\n",
+                 vid_cfg.rotation);
     return false;
   }
 
@@ -521,7 +522,7 @@ bool MPPMJPEGConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
     OsdRegionData *newRegion = (OsdRegionData *)val->GetPtr();
     if (newRegion->region_type == REGION_TYPE_OVERLAY_EX ||
         newRegion->region_type == REGION_TYPE_COVER_EX) {
-      if (mpp_enc.RgaOsdRegionSet(newRegion))
+      if (mpp_enc.RgaOsdRegionSet(newRegion, vconfig))
         return false;
     } else {
       RKMEDIA_LOGE("MPP Encoder[JPEG]: osd type not support!\n");
@@ -1412,7 +1413,7 @@ bool MPPCommonConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
     OsdRegionData *newRegion = (OsdRegionData *)val->GetPtr();
     if (newRegion->region_type == REGION_TYPE_OVERLAY_EX ||
         newRegion->region_type == REGION_TYPE_COVER_EX) {
-      if (mpp_enc.RgaOsdRegionSet(newRegion)) {
+      if (mpp_enc.RgaOsdRegionSet(newRegion, vconfig)) {
         RKMEDIA_LOGE("MPP Encoder: set rga osd regions error!\n");
         return false;
       }
