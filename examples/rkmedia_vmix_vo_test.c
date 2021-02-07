@@ -178,6 +178,7 @@ int main(int argc, char *argv[]) {
     stVmLine.stLines[stVmLine.u32LineCnt].s32Y = 0;
     stVmLine.stLines[stVmLine.u32LineCnt].u32Width = 2;
     stVmLine.stLines[stVmLine.u32LineCnt].u32Height = u32DispHeight;
+    stVmLine.u8Enable[stVmLine.u32LineCnt] = 1;
     stVmLine.u32LineCnt++;
   }
   for (RK_U8 u8VerIdx = 1; u8VerIdx < u8LayoutVer; u8VerIdx++) {
@@ -186,6 +187,7 @@ int main(int argc, char *argv[]) {
         u32DispHeight * u8VerIdx / u8LayoutVer;
     stVmLine.stLines[stVmLine.u32LineCnt].u32Width = u32DispWidth;
     stVmLine.stLines[stVmLine.u32LineCnt].u32Height = 2;
+    stVmLine.u8Enable[stVmLine.u32LineCnt] = 1;
     stVmLine.u32LineCnt++;
   }
   /* only last channel need line info */

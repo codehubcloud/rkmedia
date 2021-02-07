@@ -201,7 +201,17 @@ int V4L2Stream::IoCtrl(unsigned long int request, ...) {
     va_end(vl);
     ImageBorder *line = (ImageBorder *)arg;
     param_mtx.lock();
-    lines.push_back(*line);
+    int exist = 0;
+    for (auto it = lines.begin(); it != lines.end(); ++it) {
+      ImageBorder &l = *it;
+      if (l.id == line->id) {
+        exist = 1;
+        memcpy(&l, line, sizeof(ImageBorder));
+        break;
+      }
+    }
+    if (!exist)
+      lines.push_back(*line);
     param_mtx.unlock();
     return 0;
   }

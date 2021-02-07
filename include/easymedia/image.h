@@ -55,6 +55,8 @@ typedef struct {
   int h;
   int color;
   int offset;
+  unsigned char enable;
+  int id;
 } ImageBorder;
 
 typedef struct {

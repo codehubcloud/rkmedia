@@ -226,6 +226,7 @@ static int dvr_bind(RK_U16 *in, stDvr *dvr, RK_U16 dvr_num, RECT_S *area,
     stVmLine.stLines[stVmLine.u32LineCnt].s32Y = line[i].s32Y;
     stVmLine.stLines[stVmLine.u32LineCnt].u32Width = line[i].u32Width;
     stVmLine.stLines[stVmLine.u32LineCnt].u32Height = line[i].u32Height;
+    stVmLine.u8Enable[stVmLine.u32LineCnt] = 1;
     stVmLine.u32LineCnt++;
   }
   /* only last channel need line info */
@@ -242,10 +243,12 @@ static int dvr_bind(RK_U16 *in, stDvr *dvr, RK_U16 dvr_num, RECT_S *area,
   memset(&RngInfo, 0, sizeof(RngInfo));
   CoverInfo.enPixelFormat = PIXEL_FORMAT_ARGB_8888;
   CoverInfo.u32Color = 0xFFFF0000; // blue
+  RngInfo.enRegionId = REGION_ID_0;
   RngInfo.u32PosX = 0;
   RngInfo.u32PosY = 0;
   RngInfo.u32Width = 100;
   RngInfo.u32Height = 100;
+  RngInfo.u8Enable = 1;
   RK_MPI_VMIX_RGN_SetCover(0, 1, &RngInfo, &CoverInfo);
 
   MPP_CHN_S stSrcChn = {0};
