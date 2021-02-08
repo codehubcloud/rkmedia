@@ -323,10 +323,6 @@ typedef struct rkOSD_REGION_INFO_S {
   RK_U8 u8Enable;
 } OSD_REGION_INFO_S;
 
-typedef struct rkVENC_RECV_PIC_PARAM_S {
-  RK_S32 s32RecvPicNum;
-} VENC_RECV_PIC_PARAM_S;
-
 typedef struct rkVENC_JPEG_PARAM_S {
   RK_U32 u32Qfactor;   // 1-99
   RK_U8 u8YQt[64];     // useless now
