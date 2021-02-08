@@ -85,7 +85,7 @@ int main(int argc, char *argv[]) {
   RK_MPI_SYS_Init();
   VI_CHN_ATTR_S vi_chn_attr;
   memset(&vi_chn_attr, 0, sizeof(vi_chn_attr));
-  vi_chn_attr.pcVideoNode = "rkispp_scale1";
+  vi_chn_attr.pcVideoNode = "rkispp_scale0";
   vi_chn_attr.u32BufCnt = 3;
   vi_chn_attr.u32Width = video_width;
   vi_chn_attr.u32Height = video_height;
@@ -99,7 +99,7 @@ int main(int argc, char *argv[]) {
   }
 
   memset(&vi_chn_attr, 0, sizeof(vi_chn_attr));
-  vi_chn_attr.pcVideoNode = "rkispp_scale1";
+  vi_chn_attr.pcVideoNode = "rkispp_scale0";
   vi_chn_attr.u32BufCnt = 3;
   vi_chn_attr.u32Width = video_width;
   vi_chn_attr.u32Height = video_height;
