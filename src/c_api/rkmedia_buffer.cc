@@ -435,7 +435,7 @@ MEDIA_BUFFER_POOL RK_MPI_MB_POOL_Create(MB_POOL_PARAM_S *pstPoolParam) {
     }
 
     u32Size = CalPixFmtSize(rkmediaPixFormat, stImageInfo.u32HorStride,
-                            stImageInfo.u32VerStride, 1);
+                            stImageInfo.u32VerStride, 16);
   }
 
   if (!u32Cnt || !u32Size) {
