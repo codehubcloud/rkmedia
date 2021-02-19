@@ -81,7 +81,7 @@ ANRFilter::ANRFilter(const char *param) : anr_on(true), anr_handle(nullptr) {
   state.fPostAddGain = 0;
   state.fNoiseFactor = 0.98f;
 
-  anr_handle = ANR_Init(&state);
+  anr_handle = RKAP_ANR_Init(&state);
   assert(anr_handle);
 
 #if DEBUG_FILE
@@ -100,7 +100,7 @@ ANRFilter::ANRFilter(const char *param) : anr_on(true), anr_handle(nullptr) {
 }
 
 ANRFilter::~ANRFilter() {
-  ANR_Destroy(anr_handle);
+  RKAP_ANR_Destroy(anr_handle);
 #if DEBUG_FILE
   infile.close();
   outfile.close();
@@ -122,7 +122,7 @@ int ANRFilter::Process(std::shared_ptr<MediaBuffer> input,
   assert(size == input->GetValidSize());
 
   if (anr_on) {
-    ANR_Process(anr_handle, (short int *)input->GetPtr(),
+    RKAP_ANR_Process(anr_handle, (short int *)input->GetPtr(),
                 (short int *)dst->GetPtr());
   } else {
     memcpy(dst->GetPtr(), input->GetPtr(), size);
