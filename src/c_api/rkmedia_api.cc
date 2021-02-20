@@ -5322,6 +5322,10 @@ RK_S32 RK_MPI_RGA_CreateChn(RGA_CHN RgaChn, RGA_ATTR_S *pstRgaAttr) {
     RKMEDIA_LOGE("%s rotation only support: 0/90/180/270!\n", __func__);
     return -RK_ERR_RGA_ILLEGAL_PARAM;
   }
+  RGA_FLIP_E enFlip = pstRgaAttr->enFlip;
+  if ((enFlip != RGA_FLIP_H) && (enFlip != RGA_FLIP_V) &&
+      (enFlip != RGA_FLIP_HV))
+    enFlip = RGA_FLIP_NULL;
 
   g_rga_mtx.lock();
   if (g_rga_chns[RgaChn].status != CHN_STATUS_CLOSED) {
@@ -5357,6 +5361,7 @@ RK_S32 RK_MPI_RGA_CreateChn(RGA_CHN RgaChn, RGA_ATTR_S *pstRgaAttr) {
   PARAM_STRING_APPEND(filter_param, KEY_BUFFER_RECT,
                       easymedia::TwoImageRectToString(rect_vect).c_str());
   PARAM_STRING_APPEND_TO(filter_param, KEY_BUFFER_ROTATE, u16Rotaion);
+  PARAM_STRING_APPEND_TO(filter_param, KEY_BUFFER_FLIP, enFlip);
   flow_param = easymedia::JoinFlowParam(flow_param, 1, filter_param);
   RKMEDIA_LOGD("#Rkrga Filter flow param:\n%s\n", flow_param.c_str());
   g_rga_chns[RgaChn].rkmedia_flow = easymedia::REFLECTOR(

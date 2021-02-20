@@ -33,6 +33,7 @@
 #define KEY_RIGHT_DIRECTION "->"
 #define KEY_BUFFER_RECT "rect"
 #define KEY_BUFFER_ROTATE "rotate"
+#define KEY_BUFFER_FLIP "flip"
 
 // video info
 #define KEY_COMPRESS_QP_INIT "qp_init"
