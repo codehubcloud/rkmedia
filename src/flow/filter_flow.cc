@@ -164,7 +164,8 @@ FilterFlow::FilterFlow(const char *param)
         SetError(-EINVAL);
         return;
       }
-      size_t m_size = CalPixFmtSize(out_img_info);
+      //if downflow is jpeg encoder, need 16bypte align
+      size_t m_size = CalPixFmtSize(out_img_info, 16);
       MediaBuffer::MemType m_type = StringToMemType(mem_type.c_str());
 
       buffer_pool = std::make_shared<BufferPool>(m_cnt, m_size, m_type);
@@ -207,7 +208,8 @@ bool do_filters(Flow *f, MediaBufferVector &input_vector) {
           }
           out_buffer = std::make_shared<ImageBuffer>(*(mb.get()), info);
         } else {
-          size_t size = CalPixFmtSize(info);
+          //if downflow is jpeg encoder, need 16bypte align
+          size_t size = CalPixFmtSize(info, 16);
           auto &&mb =
               MediaBuffer::Alloc2(size, MediaBuffer::MemType::MEM_HARD_WARE);
           out_buffer = std::make_shared<ImageBuffer>(mb, info);
