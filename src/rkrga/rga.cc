@@ -40,7 +40,7 @@ static int rga_rect_check(ImageRect *rect, int max_w, int max_h) {
   return 0;
 }
 
-RgaFilter::RgaFilter(const char *param) : rotate(0), hide(0) {
+RgaFilter::RgaFilter(const char *param) : rotate(0), flip(FLIP_NULL), hide(0) {
   std::map<std::string, std::string> params;
   if (!parse_media_param_map(param, params)) {
     SetError(-EINVAL);
@@ -75,6 +75,9 @@ RgaFilter::RgaFilter(const char *param) : rotate(0), hide(0) {
   const std::string &v = params[KEY_BUFFER_ROTATE];
   if (!v.empty())
     rotate = std::stoi(v);
+  const std::string &f = params[KEY_BUFFER_FLIP];
+  if (!f.empty())
+    flip = (FlipEnum)std::stoi(f);
   RgaFilter::gRkRga.RkRgaInit();
   memset(&region_luma, 0, sizeof(ImageRegionLuma));
 }
@@ -103,6 +106,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
   ImageRect src_rect;
   ImageRect dst_rect;
   int cur_rotate = 0;
+  FlipEnum cur_flip = FLIP_NULL;
   int cur_hide = 0;
 
   memset(&src_rect, 0, sizeof(ImageRect));
@@ -111,6 +115,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
   src_rect = vec_rect[0];
   dst_rect = vec_rect[1];
   cur_rotate = rotate;
+  cur_flip = flip;
   std::vector<ImageBorder> cur_lines = lines;
   cur_hide = hide;
   std::map<std::string, OsdInfo> cur_osds = osds;
@@ -135,7 +140,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
     assert(dst->IsValid());
   }
   int ret = rga_blit(src, dst, cur_lines, cur_osds, &cur_region_luma, &src_rect,
-                     &dst_rect, cur_rotate, cur_hide);
+                     &dst_rect, cur_rotate, cur_flip, cur_hide);
   if (cur_region_luma.region_num > 0) {
     param_mtx.lock();
     memcpy(&region_luma, &cur_region_luma, sizeof(ImageRegionLuma));
@@ -335,7 +340,8 @@ static void dummp_rga_info(rga_info_t info, std::string name) {
 int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
              std::vector<ImageBorder> &lines,
              std::map<std::string, OsdInfo> osds, ImageRegionLuma *region_luma,
-             ImageRect *src_rect, ImageRect *dst_rect, int rotate, int hide) {
+             ImageRect *src_rect, ImageRect *dst_rect, int rotate,
+             FlipEnum flip, int hide) {
   if (!src || !src->IsValid())
     return -EINVAL;
   if (!dst || !dst->IsValid())
@@ -363,6 +369,21 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
     RKMEDIA_LOGW("rotate is not valid! use default:0");
     src_info.rotation = 0;
     break;
+  }
+  if (!src_info.rotation) {
+    switch (flip) {
+    case FLIP_H:
+      src_info.rotation = HAL_TRANSFORM_FLIP_H;
+      break;
+    case FLIP_V:
+      src_info.rotation = HAL_TRANSFORM_FLIP_V;
+      break;
+    case FLIP_HV:
+      src_info.rotation = HAL_TRANSFORM_ROT_180;
+      break;
+    default:
+      break;
+    }
   }
   if (src_rect)
     rga_set_rect(&src_info.rect, src_rect->x, src_rect->y, src_rect->w,
