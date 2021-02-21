@@ -212,6 +212,7 @@ int MPPEncoder::PrepareMppFrame(const std::shared_ptr<MediaBuffer> &input,
     if (!skip_frame) {
       ud_datas[ud_idx].pdata = userdata;
       ud_datas[ud_idx].len = userdata_len;
+      ud_datas[ud_idx].uuid = NULL;
       ud_idx++;
     }
   }
@@ -219,6 +220,7 @@ int MPPEncoder::PrepareMppFrame(const std::shared_ptr<MediaBuffer> &input,
   if (input->GetDbgInfo() && input->GetDbgInfoSize()) {
     ud_datas[ud_idx].pdata = input->GetDbgInfo();
     ud_datas[ud_idx].len = input->GetDbgInfoSize();
+    ud_datas[ud_idx].uuid = NULL;
     ud_idx++;
   }
 
