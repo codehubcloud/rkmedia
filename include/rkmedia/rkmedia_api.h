@@ -66,6 +66,12 @@ typedef struct rkMPP_FPS_ATTR_S {
   RK_S32 s32FpsOutDen;
 } MPP_FPS_ATTR_S;
 
+typedef struct rkMPP_RECV_PIC_PARAM_S {
+  RK_S32 s32RecvPicNum;
+} MPP_RECV_PIC_PARAM_S;
+
+typedef MPP_RECV_PIC_PARAM_S VENC_RECV_PIC_PARAM_S;
+
 /********************************************************************
  * SYS Ctrl api
  ********************************************************************/
@@ -86,7 +92,8 @@ _CAPI MEDIA_BUFFER RK_MPI_SYS_GetMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID,
                                              RK_S32 s32MilliSec);
 _CAPI RK_S32 RK_MPI_SYS_SetFrameRate(MOD_ID_E enModID, RK_S32 s32ChnID,
                                      MPP_FPS_ATTR_S *pstFpsAttr);
-
+_CAPI RK_S32 RK_MPI_SYS_StartRecvFrame(MOD_ID_E enModID, RK_S32 s32ChnID,
+                                       const MPP_RECV_PIC_PARAM_S *pstRecvParam);
 _CAPI RK_S32 RK_MPI_LOG_SetLevelConf(LOG_LEVEL_CONF_S *pstConf);
 _CAPI RK_S32 RK_MPI_LOG_GetLevelConf(LOG_LEVEL_CONF_S *pstConf);
 
@@ -104,7 +111,7 @@ _CAPI RK_S32 RK_MPI_VI_GetChnRegionLuma(
     RK_U64 *pu64LumaData, RK_S32 s32MilliSec);
 _CAPI RK_S32 RK_MPI_VI_StartStream(VI_PIPE ViPipe, VI_CHN ViChn);
 _CAPI RK_S32 RK_MPI_VI_SetUserPic(VI_CHN ViChn,
-                                 VI_USERPIC_ATTR_S *pstUsrPicAttr);
+                                  VI_USERPIC_ATTR_S *pstUsrPicAttr);
 _CAPI RK_S32 RK_MPI_VI_EnableUserPic(VI_CHN ViChn);
 _CAPI RK_S32 RK_MPI_VI_DisableUserPic(VI_CHN ViChn);
 _CAPI RK_S32 RK_MPI_VI_RGN_SetCover(VI_PIPE ViPipe, VI_CHN ViChn,
