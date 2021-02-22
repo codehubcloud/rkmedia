@@ -742,14 +742,15 @@ bool Flow::InstallSlotMap(SlotMap &map, const std::string &mark,
 
 void Flow::FlowMap::AddFlow(std::shared_ptr<Flow> flow, int index) {
   AutoLockMutex _lg(list_mtx);
-#if 0
+
+  // Same down flow and same index is not allowed
   auto i = std::find(flows.begin(), flows.end(), flow);
-  if (i != flows.end()) {
+  if ((i != flows.end()) && (i->index_of_in == index)) {
     RKMEDIA_LOGI("repeatedly add, update index\n");
     i->index_of_in = index;
     return;
   }
-#endif
+
   // TODO: sort by sync type in downflow
   flows.emplace_back(flow, index);
 }
