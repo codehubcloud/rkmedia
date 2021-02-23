@@ -1378,6 +1378,38 @@ RK_S32 RK_MPI_SYS_SendMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID,
   return RK_ERR_SYS_OK;
 }
 
+RK_S32 RK_MPI_SYS_DevSendMediaBuffer(MOD_ID_E enModID, RK_S32 s32DevId,
+                                     RK_S32 s32ChnID, MEDIA_BUFFER buffer) {
+  RkmediaChannel *target_chn = NULL;
+  std::mutex *target_mutex = NULL;
+  int target_slot = 0;
+
+  switch (enModID) {
+  case RK_ID_VMIX:
+    if (s32ChnID < 0 || s32ChnID > VMIX_MAX_CHN_NUM || s32DevId < 0 ||
+        s32DevId > VMIX_MAX_DEV_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_vmix_dev[s32DevId].VmChns[s32ChnID];
+    target_mutex = &g_vmix_dev[s32DevId].VmMtx;
+    target_slot = s32ChnID;
+    break;
+  default:
+    return RK_MPI_SYS_SendMediaBuffer(enModID, s32ChnID, buffer);
+  }
+
+  MEDIA_BUFFER_IMPLE *mb = (MEDIA_BUFFER_IMPLE *)buffer;
+  target_mutex->lock();
+  if (target_chn->rkmedia_flow) {
+    target_chn->rkmedia_flow->SendInput(mb->rkmedia_mb, target_slot);
+  } else {
+    target_mutex->unlock();
+    return -RK_ERR_SYS_NOT_PERM;
+  }
+
+  target_mutex->unlock();
+  return RK_ERR_SYS_OK;
+}
+
 RK_S32 RK_MPI_SYS_SetFrameRate(MOD_ID_E enModID, RK_S32 s32ChnID,
                                MPP_FPS_ATTR_S *pstFpsAttr) {
   RkmediaChannel *target_chn = NULL;
