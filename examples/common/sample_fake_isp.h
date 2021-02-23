@@ -23,6 +23,9 @@ extern "C" {
 #define RKISP_CMD_GET_SHM_BUFFD                                                \
   _IOWR('V', BASE_VIDIOC_PRIVATE + 6, struct rkisp_thunderboot_shmem)
 
+#define RKISP_CMD_FREE_SHARED_BUF \
+        _IO('V', BASE_VIDIOC_PRIVATE + 3)
+
 struct rkisp_fastboot_resmem_head {
   uint16_t enable;
   uint16_t complete;
@@ -100,6 +103,7 @@ rk_aiq_sys_ctx_t *aiq_fake_init(rk_aiq_working_mode_t mode, const char *iq_dir,
 void aiq_fake_exit(rk_aiq_sys_ctx_t *ctx);
 void alloc_rkraws(uint8_t **rkraws);
 void free_rkraws(uint8_t **rkraws);
+bool free_rkisp_reserve_mem(const char *subdev);
 void make_rkraws(struct mcu_rkaiq_rkraw *mcu_rkraws, uint8_t **rkraws);
 bool parse_mcu_rkraws(const char *subdev, struct mcu_rkaiq_rkraw *mcu_rkraws);
 

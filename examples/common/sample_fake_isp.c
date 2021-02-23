@@ -185,6 +185,22 @@ bool parse_mcu_rkraws(const char *subdev, struct mcu_rkaiq_rkraw *mcu_rkraws) {
   return true;
 }
 
+bool free_rkisp_reserve_mem(const char *subdev) {
+
+  int isp_dev = open(subdev, O_RDWR | O_SYNC);
+  if (-1 == isp_dev) {
+    printf("%s: open %s\n", __FUNCTION__, subdev);
+    assert(0);
+  }
+  if (0 > xioctl(isp_dev, RKISP_CMD_FREE_SHARED_BUF, NULL)) {
+    printf("%s: get isp shared buf failed\n", __FUNCTION__);
+    return false;
+  }
+
+  close(isp_dev);
+  return true;
+}
+
 void alloc_rkraws(uint8_t **rkraws) {
   for (int i = 0; i < 10; i++) {
     rkraws[i] = malloc(2048);

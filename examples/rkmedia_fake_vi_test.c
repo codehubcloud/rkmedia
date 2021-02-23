@@ -18,6 +18,8 @@ static const char *g_subdev_node = NULL;
 static bool g_jpg_enable = false;
 static bool g_yuv_enable = false;
 static bool g_vop_enable = true;
+static bool g_free_mem = false;
+static uint8_t g_dump_num = 0;
 static uint8_t *rkraws[10];
 static void sigterm_handler(int sig) {
   fprintf(stderr, "signal %d\n", sig);
@@ -74,7 +76,7 @@ void release_buffer(void *addr) {
   printf(">>>>release buffer called: addr=%p\n", addr);
 }
 
-static RK_CHAR optstr[] = "?::a::f:d:s:w:h:j:y:v:";
+static RK_CHAR optstr[] = "?::a::f:d:s:w:h:j:y:v:n:p:";
 static const struct option long_options[] = {
     {"aiq", optional_argument, NULL, 'a'},
     {"help", optional_argument, NULL, '?'},
@@ -86,6 +88,8 @@ static const struct option long_options[] = {
     {"jpg", optional_argument, NULL, 'j'},
     {"yuv", optional_argument, NULL, 'y'},
     {"vop", optional_argument, NULL, 'v'},
+    {"num", optional_argument, NULL, 'n'},
+    {"free", optional_argument, NULL, 'p'},
     {NULL, 0, NULL, 0},
 };
 
@@ -105,6 +109,8 @@ static void print_usage(const RK_CHAR *name) {
   printf("\t-j | --jepg: enc jpg \n");
   printf("\t-y | --yuv: dump yuv \n");
   printf("\t-v | --vop: vop show \n");
+  printf("\t-n | --num: dump num \n");
+  printf("\t-p | --put: free mem \n");
 #else
   printf("\t%s\n", name);
 #endif
@@ -161,6 +167,14 @@ int main(int argc, char *argv[]) {
       g_vop_enable = atoi(optarg);
       g_yuv_enable = false;
       g_jpg_enable = false;
+      break;
+    case 'n':
+      g_dump_num = atoi(optarg);
+      if (g_dump_num)
+        g_dump_num += 2;
+      break;
+    case 'p':
+      g_free_mem = atoi(optarg);
       break;
     case '?':
     default:
@@ -383,6 +397,21 @@ int main(int argc, char *argv[]) {
     if (!g_video_node)
       break;
 
+    if (g_dump_num) {
+      do {
+        if (g_rkraw_file) {
+          rk_aiq_uapi_sysctl_enqueueRkRawFile(g_aiq_ctx, g_rkraw_file);
+          printf(">>>>>>>>> enqueue raw file\n");
+        } else if (g_subdev_node) {
+          rk_aiq_uapi_sysctl_enqueueRkRawBuf(g_aiq_ctx,
+                                            (void *)rkraws[(index_raw % 10)], false);
+          printf(">>>>>>>>> enqueue raw fd\n");
+        }
+        usleep(1000*1000);
+      } while(g_dump_num--);
+      break;
+    }
+
     fgets(cmd, sizeof(cmd), stdin);
     printf("#Input cmd:%s\n", cmd);
     if (strstr(cmd, "quit")) {
@@ -455,6 +484,9 @@ int main(int argc, char *argv[]) {
 #ifdef RKAIQ
     if (g_aiq_ctx) {
       free_rkraws(rkraws);
+      if (g_free_mem && g_video_node) {
+        free_rkisp_reserve_mem(g_subdev_node);
+      }
       rk_aiq_uapi_sysctl_stop(g_aiq_ctx, false);
       printf("rk_aiq_uapi_sysctl_deinit enter\n");
       rk_aiq_uapi_sysctl_deinit(g_aiq_ctx);
