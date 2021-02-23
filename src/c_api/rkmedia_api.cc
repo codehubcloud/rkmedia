@@ -555,6 +555,13 @@ RK_S32 RK_MPI_SYS_Bind(const MPP_CHN_S *pstSrcChn,
         src_chn->status = CHN_STATUS_BIND;
         src_chn->bind_ref_nxt++;
       }
+      if ((src_chn->rkmedia_out_cb_status == CHN_OUT_CB_INIT) ||
+          (src_chn->rkmedia_out_cb_status == CHN_OUT_CB_CLOSE)) {
+        RKMEDIA_LOGD("%s: disable rkmedia flow output callback!\n", __func__);
+        src_chn->rkmedia_out_cb_status = CHN_OUT_CB_CLOSE;
+        src->SetOutputCallBack(NULL, NULL);
+        RkmediaChnClearBuffer(src_chn);
+      }
     }
   } else {
     if ((src_chn->rkmedia_out_cb_status == CHN_OUT_CB_INIT) ||
@@ -1123,6 +1130,15 @@ RK_S32 RK_MPI_SYS_StartGetMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID) {
     target_chn = &g_vdec_chns[s32ChnID];
     target_mutex = &g_vdec_mtx;
     break;
+  case RK_ID_VMIX: {
+    /* VMIX ChnId used for DevId */
+    RK_S32 s32DevId = s32ChnID;
+    if (s32DevId < 0 || s32DevId > VMIX_MAX_DEV_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_vmix_dev[s32DevId].VmChns[0];
+    target_mutex = &g_vmix_dev[s32DevId].VmMtx;
+    break;
+  }
   default:
     RKMEDIA_LOGE("%s invalid modeID[%d]\n", __func__, enModID);
     return -RK_ERR_SYS_ILLEGAL_PARAM;
@@ -1279,6 +1295,16 @@ MEDIA_BUFFER RK_MPI_SYS_GetMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID,
     }
     target_chn = &g_vdec_chns[s32ChnID];
     break;
+  case RK_ID_VMIX: {
+    /* VMIX ChnId used for DevId */
+    RK_S32 s32DevId = s32ChnID;
+    if (s32DevId < 0 || s32DevId > VMIX_MAX_DEV_NUM) {
+      RKMEDIA_LOGE("%s invalid VMIX DevID[%d]\n", __func__, s32DevId);
+      return NULL;
+    }
+    target_chn = &g_vmix_dev[s32DevId].VmChns[0];
+    break;
+  }
   default:
     RKMEDIA_LOGE("%s invalid modeID[%d]\n", __func__, enModID);
     return NULL;
