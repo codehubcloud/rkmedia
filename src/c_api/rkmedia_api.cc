@@ -801,6 +801,7 @@ static MB_TYPE_E GetBufferType(RkmediaChannel *target_chn) {
   case RK_ID_VI:
   case RK_ID_RGA:
   case RK_ID_VDEC:
+  case RK_ID_VMIX:
     type = MB_TYPE_IMAGE;
     break;
   case RK_ID_VENC:
