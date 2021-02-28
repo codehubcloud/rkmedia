@@ -1609,7 +1609,7 @@ RK_S32 RK_MPI_SYS_StartRecvFrame(MOD_ID_E enModID, RK_S32 s32ChnID,
   int ret;
   ret = target_chn->rkmedia_flow->SetRunTimes(pstRecvParam->s32RecvPicNum);
   target_mutex->unlock();
-  if (ret)
+  if (ret != pstRecvParam->s32RecvPicNum)
     return -RK_ERR_SYS_ILLEGAL_PARAM;
 
   return RK_ERR_SYS_OK;
