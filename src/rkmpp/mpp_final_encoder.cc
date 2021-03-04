@@ -838,8 +838,9 @@ bool MPPCommonConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
     // 40 / 41 / 42         - 1080p@30fps / 1080p@30fps / 1080p@60fps
     // 50 / 51 / 52         - 4K@30fps
     ret |= mpp_enc_cfg_set_s32(enc_cfg, "h264:level", vconfig.level);
-    ret |= mpp_enc_cfg_set_s32(enc_cfg, "h264:cabac_en",
-                               (vconfig.profile == 100) ? 1 : 0);
+    ret |= mpp_enc_cfg_set_s32(
+        enc_cfg, "h264:cabac_en",
+        (vconfig.profile == 100 || vconfig.profile == 77) ? 1 : 0);
     ret |= mpp_enc_cfg_set_s32(enc_cfg, "h264:cabac_idc", 0);
     ret |= mpp_enc_cfg_set_s32(
         enc_cfg, "h264:trans8x8",
