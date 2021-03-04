@@ -78,7 +78,6 @@ RgaFilter::RgaFilter(const char *param) : rotate(0), flip(FLIP_NULL), hide(0) {
   const std::string &f = params[KEY_BUFFER_FLIP];
   if (!f.empty())
     flip = (FlipEnum)std::stoi(f);
-  RgaFilter::gRkRga.RkRgaInit();
   memset(&region_luma, 0, sizeof(ImageRegionLuma));
 }
 
@@ -151,7 +150,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
   }
   return ret;
 }
-RgaFilter::~RgaFilter() { RgaFilter::gRkRga.RkRgaDeInit(); }
+RgaFilter::~RgaFilter() {}
 int get_rga_format(PixelFormat f) {
   static std::map<PixelFormat, int> rga_format_map = {
       {PIX_FMT_YUV420P, RK_FORMAT_YCbCr_420_P},
