@@ -67,7 +67,19 @@ typedef struct {
   int h;
   void *data;
   PixelFormat pix_fmt;
+  unsigned char enable;
+  int id;
 } ImageOsd;
+
+typedef struct {
+  int x;
+  int y;
+  int w;
+  int h;
+  void *data;
+  PixelFormat fmt;
+  unsigned char enable;
+} OsdInfo;
 
 #define REGION_LUMA_MAX 64
 typedef struct {

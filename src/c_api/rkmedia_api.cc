@@ -2106,6 +2106,56 @@ RK_S32 RK_MPI_VI_RGN_SetCover(VI_PIPE ViPipe, VI_CHN ViChn,
   return ret ? -RK_ERR_VI_ILLEGAL_PARAM : RK_ERR_SYS_OK;
 }
 
+static PixelFormat get_osd_pix_format(OSD_PIXEL_FORMAT_E f) {
+  static std::map<OSD_PIXEL_FORMAT_E, PixelFormat> format_map = {
+      {PIXEL_FORMAT_ARGB_8888, PIX_FMT_ARGB8888}};
+  auto it = format_map.find(f);
+  if (it != format_map.end())
+    return it->second;
+  return PIX_FMT_NONE;
+}
+
+RK_S32 RK_MPI_VI_RGN_SetBitMap(VI_PIPE ViPipe, VI_CHN ViChn,
+                               const OSD_REGION_INFO_S *pstRgnInfo,
+                               const BITMAP_S *pstBitmap) {
+  if ((ViPipe < 0) || (ViChn < 0) || (ViChn > VI_MAX_CHN_NUM))
+    return -RK_ERR_VI_INVALID_CHNID;
+
+  if (!pstRgnInfo) {
+    return -RK_ERR_VI_ILLEGAL_PARAM;
+  }
+
+  g_vi_mtx.lock();
+  if (g_vi_chns[ViChn].status < CHN_STATUS_OPEN) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_BUSY;
+  }
+
+  if (!g_vi_chns[ViChn].rkmedia_flow) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_VI_NOTREADY;
+  }
+
+  ImageOsd osd;
+
+  memset(&osd, 0, sizeof(osd));
+  osd.id = pstRgnInfo->enRegionId;
+  osd.enable = pstRgnInfo->u8Enable;
+  osd.x = pstRgnInfo->u32PosX;
+  osd.y = pstRgnInfo->u32PosY;
+  osd.w = pstRgnInfo->u32Width;
+  osd.h = pstRgnInfo->u32Height;
+  osd.data = pstBitmap->pData;
+  osd.pix_fmt = get_osd_pix_format(pstBitmap->enPixelFormat);
+
+  int ret =
+      g_vi_chns[ViChn].rkmedia_flow->Control(easymedia::S_RGA_OSD_INFO, &osd);
+
+  g_vi_mtx.unlock();
+
+  return ret ? -RK_ERR_VI_ILLEGAL_PARAM : RK_ERR_SYS_OK;
+}
+
 /********************************************************************
  * Venc api
  ********************************************************************/
@@ -5621,15 +5671,6 @@ RK_S32 RK_MPI_RGA_GetChnAttr(RGA_CHN RgaChn, RGA_ATTR_S *pstAttr) {
   return RK_ERR_SYS_OK;
 }
 
-static PixelFormat get_osd_pix_format(OSD_PIXEL_FORMAT_E f) {
-  static std::map<OSD_PIXEL_FORMAT_E, PixelFormat> format_map = {
-      {PIXEL_FORMAT_ARGB_8888, PIX_FMT_ARGB8888}};
-  auto it = format_map.find(f);
-  if (it != format_map.end())
-    return it->second;
-  return PIX_FMT_NONE;
-}
-
 RK_S32 RK_MPI_RGA_RGN_SetBitMap(RGA_CHN RgaChn,
                                 const OSD_REGION_INFO_S *pstRgnInfo,
                                 const BITMAP_S *pstBitmap) {
@@ -5653,6 +5694,8 @@ RK_S32 RK_MPI_RGA_RGN_SetBitMap(RGA_CHN RgaChn,
   ImageOsd osd;
 
   memset(&osd, 0, sizeof(osd));
+  osd.id = pstRgnInfo->enRegionId;
+  osd.enable = pstRgnInfo->u8Enable;
   osd.x = pstRgnInfo->u32PosX;
   osd.y = pstRgnInfo->u32PosY;
   osd.w = pstRgnInfo->u32Width;
@@ -6812,6 +6855,8 @@ RK_S32 RK_MPI_VMIX_RGN_SetBitMap(VMIX_DEV VmDev, VMIX_CHN VmChn,
 
   ImageOsd osd;
   memset(&osd, 0, sizeof(osd));
+  osd.id = pstRgnInfo->enRegionId;
+  osd.enable = pstRgnInfo->u8Enable;
   osd.priv = VmChn;
   osd.x = pstRgnInfo->u32PosX;
   osd.y = pstRgnInfo->u32PosY;

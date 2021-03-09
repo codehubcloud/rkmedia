@@ -100,6 +100,7 @@ protected:
   int enable_user_picture;
   ConditionLockMutex param_mtx;
   std::vector<ImageBorder> lines;
+  std::map<int, OsdInfo> osds;
 };
 
 } // namespace easymedia

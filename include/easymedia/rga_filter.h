@@ -15,11 +15,6 @@ namespace easymedia {
 
 class ImageBuffer;
 
-typedef struct {
-  void *data;
-  PixelFormat fmt;
-} OsdInfo;
-
 typedef enum { FLIP_NULL, FLIP_H, FLIP_V, FLIP_HV } FlipEnum;
 
 class RgaFilter : public Filter {
@@ -47,17 +42,17 @@ private:
   FlipEnum flip;
   std::vector<ImageBorder> lines;
   int hide;
-  std::map<std::string, OsdInfo> osds;
+  std::map<int, OsdInfo> osds;
   std::mutex luma_mutex;
   std::condition_variable luma_cond;
   ImageRegionLuma region_luma;
 };
 
 int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
-             std::vector<ImageBorder> &lines,
-             std::map<std::string, OsdInfo> osds, ImageRegionLuma *region_luma,
-             ImageRect *src_rect = nullptr, ImageRect *dst_rect = nullptr,
-             int rotate = 0, FlipEnum flip = FLIP_NULL, int hide = 0);
+             std::vector<ImageBorder> &lines, std::map<int, OsdInfo> osds,
+             ImageRegionLuma *region_luma, ImageRect *src_rect = nullptr,
+             ImageRect *dst_rect = nullptr, int rotate = 0,
+             FlipEnum flip = FLIP_NULL, int hide = 0);
 
 int get_rga_format(PixelFormat f);
 
