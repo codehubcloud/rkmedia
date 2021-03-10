@@ -171,6 +171,7 @@ if (TIMESTAMP_DEBUG)
   add_definitions(-DRKMEDIA_TIMESTAMP_DEBUG)
 endif()
 
+option(COMPILES_MINIMEDIA "Enable compiles minimedia" OFF)
 include_directories(include/easymedia)
 include_directories(include/rkmedia)
 add_subdirectory(src)

@@ -18,6 +18,13 @@ set(EASY_MEDIA_FLOW_SOURCE_FILES
     flow/audio_decoder_flow.cc
     flow/output_stream_flow.cc)
 
+if(COMPILES_MINIMEDIA)
+    set(MINI_MEDIA_FLOW_SOURCE_FILES
+        flow/filter_flow.cc
+        flow/source_stream_flow.cc
+        flow/output_stream_flow.cc)
+endif()
+
 if(MOVE_DETECTION)
 set(EASY_MEDIA_FLOW_SOURCE_FILES ${EASY_MEDIA_FLOW_SOURCE_FILES}
                                  flow/move_detection_flow.cc)
@@ -30,3 +37,8 @@ endif()
 
 set(EASY_MEDIA_SOURCE_FILES ${EASY_MEDIA_SOURCE_FILES}
                             ${EASY_MEDIA_FLOW_SOURCE_FILES} PARENT_SCOPE)
+
+if(COMPILES_MINIMEDIA)
+    set(MINI_MEDIA_SOURCE_FILES ${MINI_MEDIA_SOURCE_FILES}
+                                ${MINI_MEDIA_FLOW_SOURCE_FILES} PARENT_SCOPE)
+endif()

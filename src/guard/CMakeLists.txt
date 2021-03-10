@@ -11,4 +11,9 @@ if(RKGUARD)
   set(EASY_MEDIA_RKGUARD_SOURCE_FILES guard/through_guard.cc)
   set(EASY_MEDIA_SOURCE_FILES ${EASY_MEDIA_SOURCE_FILES}
                               ${EASY_MEDIA_RKGUARD_SOURCE_FILES} PARENT_SCOPE)
+  if(COMPILES_MINIMEDIA)
+    set(MINI_MEDIA_RKGUARD_SOURCE_FILES guard/through_guard.cc)
+    set(MINI_MEDIA_SOURCE_FILES ${MINI_MEDIA_SOURCE_FILES}
+                                ${MINI_MEDIA_RKGUARD_SOURCE_FILES} PARENT_SCOPE)
+  endif()
 endif()
