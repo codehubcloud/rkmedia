@@ -6,6 +6,10 @@
 
 aux_source_directory(. EASY_MEDIA_SOURCE_FILES)
 
+if(COMPILES_MINIMEDIA)
+  aux_source_directory(. MINI_MEDIA_SOURCE_FILES)
+endif()
+
 # ----------------------------------------------------------------------------
 # Start module definition
 # ----------------------------------------------------------------------------
@@ -65,6 +69,9 @@ option(FLOW "compile: flow" ON)
 if(FLOW)
   add_subdirectory(flow)
   set(EASY_MEDIA_DEPENDENT_LIBS ${EASY_MEDIA_DEPENDENT_LIBS} pthread)
+  if(COMPILES_MINIMEDIA)
+    set(MINI_MEDIA_DEPENDENT_LIBS ${MINI_MEDIA_DEPENDENT_LIBS} pthread)
+  endif()
 endif()
 
 option(STREAM "compile: stream" ON)
@@ -104,11 +111,20 @@ set(LIBRARY_VERSION 1.0.1)
 set(LIBRARY_NAME easymedia)
 
 add_library(${LIBRARY_NAME} SHARED ${EASY_MEDIA_SOURCE_FILES})
-file(GLOB EASY_MEDIA_RELEASE_HEADERS ${CMAKE_SOURCE_DIR}/include/${LIBRARY_NAME}/*.h)
+file(GLOB EASY_MEDIA_RELEASE_HEADERS ${CMAKE_SOURCE_DIR}/include/${LIBRARY_NAME}/*.h
+                                     ${CMAKE_SOURCE_DIR}/include/rkmedia/*.h)
 set_target_properties(${LIBRARY_NAME}
                       PROPERTIES PUBLIC_HEADER "${EASY_MEDIA_RELEASE_HEADERS}")
 set_target_properties(${LIBRARY_NAME} PROPERTIES VERSION ${LIBRARY_VERSION})
 set_target_properties(${LIBRARY_NAME} PROPERTIES SOVERSION 1)
+
+if(COMPILES_MINIMEDIA)
+  set(MINI_LIBRARY_NAME minimedia)
+  add_library(${MINI_LIBRARY_NAME} SHARED ${MINI_MEDIA_SOURCE_FILES})
+  file(GLOB MINI_MEDIA_RELEASE_HEADERS ${CMAKE_SOURCE_DIR}/include/rkmedia/*.h)
+  set_target_properties(${MINI_LIBRARY_NAME}
+                      PROPERTIES PUBLIC_HEADER "${MINI_MEDIA_RELEASE_HEADERS}")
+endif()
 
 if(SANITIZER)
   add_definitions(-fsanitize=address -static-libasan -g)
@@ -117,6 +133,9 @@ endif()
 
 if(USE_RKAIQ)
   set(EASY_MEDIA_DEPENDENT_LIBS ${EASY_MEDIA_DEPENDENT_LIBS} RkAiq::RkAiq)
+  if(COMPILES_MINIMEDIA)
+    set(MINI_MEDIA_DEPENDENT_LIBS ${MINI_MEDIA_DEPENDENT_LIBS} RkAiq::RkAiq)
+  endif()
 endif()
 
 if(EASY_MEDIA_COMPILE_DEFINITIONS)
@@ -125,6 +144,10 @@ endif()
 
 if(EASY_MEDIA_DEPENDENT_LIBS)
   target_link_libraries(${LIBRARY_NAME} ${EASY_MEDIA_DEPENDENT_LIBS})
+endif()
+
+if(MINI_MEDIA_DEPENDENT_LIBS)
+  target_link_libraries(${MINI_LIBRARY_NAME} ${MINI_MEDIA_DEPENDENT_LIBS})
 endif()
 
 # cmake-format: off
@@ -141,3 +164,11 @@ install(TARGETS ${LIBRARY_NAME}
 configure_file("libeasymedia.pc.cmake" "libeasymedia.pc" @ONLY)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libeasymedia.pc"
         DESTINATION "lib/pkgconfig/")
+
+if(COMPILES_MINIMEDIA)
+  install(TARGETS ${MINI_LIBRARY_NAME}
+          LIBRARY DESTINATION "lib")
+  configure_file("libminimedia.pc.cmake" "libminimedia.pc" @ONLY)
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libminimedia.pc"
+          DESTINATION "lib/pkgconfig/")
+endif()

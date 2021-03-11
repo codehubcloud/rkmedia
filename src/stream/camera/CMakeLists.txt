@@ -17,21 +17,43 @@ if(V4L2_OUTPUT OR V4L2_CAPTURE)
         ${EASY_MEDIA_STREAM_COMPILE_DEFINITIONS} -DHAVE_LIBV4L2
         PARENT_SCOPE)
     set(EASY_MEDIA_STREAM_V4L2_LIBS v4l2)
+    if(COMPILES_MINIMEDIA)
+      set(MINI_MEDIA_STREAM_COMPILE_DEFINITIONS
+          ${MINI_MEDIA_STREAM_COMPILE_DEFINITIONS} -DHAVE_LIBV4L2
+          PARENT_SCOPE)
+      set(MINI_MEDIA_STREAM_V4L2_LIBS v4l2)
+    endif()
   endif()
 
   set(EASY_MEDIA_STREAM_V4L2_SOURCE_FILES stream/camera/v4l2_utils.cc
                                           stream/camera/v4l2_stream.cc)
 
+  # include aiq && v4l2 capture
+  if(COMPILES_MINIMEDIA)
+    set(MINI_MEDIA_STREAM_V4L2_SOURCE_FILES stream/camera/v4l2_utils.cc
+                                            stream/camera/v4l2_stream.cc)
+  endif()
+
   if(USE_RKAIQ)
     set(EASY_MEDIA_STREAM_V4L2_SOURCE_FILES
         ${EASY_MEDIA_STREAM_V4L2_SOURCE_FILES}
         stream/camera/rkaiq_media.cc)
+    if(COMPILES_MINIMEDIA)
+      set(MINI_MEDIA_STREAM_V4L2_SOURCE_FILES
+        ${MINI_MEDIA_STREAM_V4L2_SOURCE_FILES}
+        stream/camera/rkaiq_media.cc)
+    endif()
   endif()
 
   if(V4L2_CAPTURE)
     set(EASY_MEDIA_STREAM_V4L2_SOURCE_FILES
         ${EASY_MEDIA_STREAM_V4L2_SOURCE_FILES}
         stream/camera/v4l2_capture_stream.cc)
+    if(COMPILES_MINIMEDIA)
+      set(MINI_MEDIA_STREAM_V4L2_SOURCE_FILES
+        ${MINI_MEDIA_STREAM_V4L2_SOURCE_FILES}
+        stream/camera/v4l2_capture_stream.cc)
+    endif()
   endif()
 
 endif()
@@ -41,3 +63,11 @@ set(EASY_MEDIA_STREAM_SOURCE_FILES
     PARENT_SCOPE)
 set(EASY_MEDIA_STREAM_LIBS ${EASY_MEDIA_STREAM_LIBS}
                            ${EASY_MEDIA_STREAM_V4L2_LIBS} PARENT_SCOPE)
+
+if(COMPILES_MINIMEDIA)
+  set(MINI_MEDIA_STREAM_SOURCE_FILES
+      ${MINI_MEDIA_STREAM_SOURCE_FILES} ${MINI_MEDIA_STREAM_V4L2_SOURCE_FILES}
+      PARENT_SCOPE)
+  set(MINI_MEDIA_STREAM_LIBS ${MINI_MEDIA_STREAM_LIBS}
+                            ${MINI_MEDIA_STREAM_V4L2_LIBS} PARENT_SCOPE)
+endif()

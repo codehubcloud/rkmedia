@@ -21,4 +21,10 @@ if(RKRGA)
   # endif()
   # cmake-format: on
 
+  if(COMPILES_MINIMEDIA)
+    set(MINI_MEDIA_RKRGA_SOURCE_FILES rkrga/rga.cc)
+    set(MINI_MEDIA_SOURCE_FILES ${MINI_MEDIA_SOURCE_FILES}
+                                ${MINI_MEDIA_RKRGA_SOURCE_FILES} PARENT_SCOPE)
+    set(MINI_MEDIA_DEPENDENT_LIBS ${MINI_MEDIA_DEPENDENT_LIBS} rga PARENT_SCOPE)
+  endif()
 endif()

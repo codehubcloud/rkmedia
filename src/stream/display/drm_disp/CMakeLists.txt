@@ -12,4 +12,10 @@ if(DRM_DISPLAY)
       stream/display/drm_disp/drm_utils.cc stream/display/drm_disp/drm_stream.cc
       stream/display/drm_disp/drm_output_stream.cc
       PARENT_SCOPE)
+  if(COMPILES_MINIMEDIA)
+    set(MINI_MEDIA_STREAM_DISPLAY_SOURCE_FILES
+        stream/display/drm_disp/drm_utils.cc stream/display/drm_disp/drm_stream.cc
+        stream/display/drm_disp/drm_output_stream.cc
+        PARENT_SCOPE)
+  endif()
 endif()
