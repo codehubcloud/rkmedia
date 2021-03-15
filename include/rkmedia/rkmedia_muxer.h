@@ -39,7 +39,7 @@ typedef enum rkMUXER_EVENT_E {
 
 typedef struct rkMUXER_FILE_EVENT_INFO_S {
   RK_CHAR asFileName[MUXER_FILE_NAME_LEN];
-  RK_U32 u32Duration;
+  RK_U32 u32Duration; // ms
 } MUXER_FILE_EVENT_INFO_S;
 
 typedef struct rkMUXER_ERROR_EVENT_INFO_S {
@@ -59,8 +59,8 @@ typedef struct rkMUXER_EVENT_INFO_S {
 typedef RK_S32 (*MUXER_REQUEST_EVENT_CB)(
     RK_VOID *pHandle, const MUXER_EVENT_INFO_S *pstEventInfo);
 /* Muxer request file name callback function */
-typedef int (*MUXER_REQUEST_FILE_NAME_CB)(RK_VOID *pHandle, RK_U32 u32FileCnt,
-                                          RK_CHAR **file_name);
+typedef int (*MUXER_REQUEST_FILE_NAME_CB)(RK_VOID *pHandle, RK_CHAR *file_name,
+                                          RK_U32 muxer_id);
 
 typedef enum rkMUXER_SPLIT_TYPE_E {
   MUXER_SPLIT_TYPE_TIME = 0, /* split when time reaches */
@@ -147,6 +147,7 @@ typedef struct rkMUXER_CHN_ATTR_S {
   RK_U32 u32PreRecTimeSec;
   //pre record time(s)
   RK_U32 u32PreRecCacheTime;
+  RK_U32 u32MuxerId;
 } MUXER_CHN_ATTR_S;
 
 /* record manual split type enum */

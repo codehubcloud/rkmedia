@@ -19,8 +19,10 @@
 
 namespace easymedia {
 #define PRE_RECORD_DEBUG 0
+#define MUXER_FLOW_FILE_NAME_LEN 256
 
-typedef int (*GET_FILE_NAMES_CB)(void *handle, int file_cnt, char **file_name);
+typedef int (*GET_FILE_NAMES_CB)(void *handle, char *file_name,
+                                 unsigned int muxer_id);
 
 class VideoRecorder;
 
@@ -43,9 +45,10 @@ private:
   std::shared_ptr<VideoRecorder> NewRecorder(const char *path);
   std::string GenFilePath();
   int GetVideoExtradata(std::shared_ptr<MediaBuffer> vid_buffer);
-  void CheckRecordEnd(int64_t duration_us, std::shared_ptr<MediaBuffer> vid_buffer);
+  void CheckRecordEnd(int64_t duration_us,
+                      std::shared_ptr<MediaBuffer> vid_buffer);
   void DequePushBack(std::deque<std::shared_ptr<MediaBuffer>> *deque,
-    std::shared_ptr<MediaBuffer> buffer, bool is_video);
+                     std::shared_ptr<MediaBuffer> buffer, bool is_video);
   void PreRecordWrite();
   friend bool save_buffer(Flow *f, MediaBufferVector &input_vector);
   friend int muxer_buffer_callback(void *handler, uint8_t *buf, int buf_size);
@@ -62,8 +65,8 @@ private:
   MediaConfig aud_enc_config;
   bool video_in;
   bool audio_in;
-  int64_t file_duration;      //s
-  int64_t real_file_duration; //ms
+  int64_t file_duration;      // s
+  int64_t real_file_duration; // ms
   int64_t file_index;
   int64_t last_ts;
   bool file_time_en;
@@ -72,6 +75,7 @@ private:
   // get file name frome callback
   GET_FILE_NAMES_CB file_name_cb;
   void *file_name_handle;
+  unsigned int muxer_id;
   bool manual_split;
   bool manual_split_record;
   int64_t manual_split_file_duration;

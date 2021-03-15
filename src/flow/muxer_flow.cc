@@ -56,7 +56,7 @@ MuxerFlow::MuxerFlow(const char *param)
     : video_recorder(nullptr), video_in(false), audio_in(false),
       file_duration(-1), real_file_duration(-1), file_index(-1), last_ts(0),
       file_time_en(false), enable_streaming(true), file_name_cb(nullptr),
-      file_name_handle(nullptr), manual_split(false),
+      file_name_handle(nullptr), muxer_id(0), manual_split(false),
       manual_split_record(false), manual_split_file_duration(0),
       pre_record_time(0), pre_record_cache_time(0), vid_buffer_size(0),
       aud_buffer_size(0) {
@@ -119,6 +119,12 @@ MuxerFlow::MuxerFlow(const char *param)
   if (!pre_record_cache_time_str.empty()) {
     pre_record_cache_time = std::stoi(pre_record_cache_time_str);
     RKMEDIA_LOGI("Muxer: pre-record cache time %d(s)\n", pre_record_cache_time);
+  }
+
+  std::string &muxer_id_str = params[KEY_MUXER_ID];
+  if (!muxer_id_str.empty()) {
+    muxer_id = std::stoi(muxer_id_str);
+    RKMEDIA_LOGI("Muxer: muxer_id %d\n", muxer_id);
   }
 
   output_format = params[KEY_OUTPUTDATATYPE];
@@ -222,9 +228,8 @@ std::string MuxerFlow::GenFilePath() {
   std::ostringstream ostr;
 
   if (file_name_cb) {
-    char new_name[256] = {0};
-    char *new_name_ptr = new_name;
-    int ret = (*file_name_cb)(file_name_handle, 1, &new_name_ptr);
+    char new_name[MUXER_FLOW_FILE_NAME_LEN] = {0};
+    int ret = (*file_name_cb)(file_name_handle, new_name, muxer_id);
     if (!ret) {
       // callback sucess!
       return std::string(new_name);

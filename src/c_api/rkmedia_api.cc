@@ -6503,6 +6503,10 @@ RK_S32 RK_MPI_MUXER_EnableChn(MUXER_CHN VmChn, MUXER_CHN_ATTR_S *pstAttr) {
     return -RK_ERR_MUXER_ILLEGAL_PARAM;
   }
 
+  RKMEDIA_LOGD("[%s]: muxer id: %d(s)\n", __func__, pstAttr->u32MuxerId);
+  PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_MUXER_ID,
+                         pstAttr->u32MuxerId);
+
   RKMEDIA_LOGD("[%s]: pre-record time: %d(s)\n", __func__,
                pstAttr->u32PreRecTimeSec);
   PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_PRE_RECORD_TIME,

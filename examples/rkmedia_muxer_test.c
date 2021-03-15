@@ -98,16 +98,19 @@ static void print_usage(const RK_CHAR *name) {
 }
 
 static RK_U32 gu32FileIdx;
-int GetRecordFileName(RK_VOID *pHandle, RK_U32 u32FileCnt,
-                      RK_CHAR **pcFileName) {
-  printf("#%s: Handle:%p, idx:%u ...\n", __func__, pHandle,
-         *((RK_U32 *)pHandle));
-  for (RK_U32 i = 0; i < u32FileCnt; i++) {
-    sprintf(pcFileName[i], "/userdata/MuxerCbTest_%u.mp4",
-            *((RK_U32 *)pHandle));
+int GetRecordFileName(RK_VOID *pHandle,
+                      RK_CHAR *pcFileName, RK_U32 muxerId) {
+  if(!pcFileName) {
+    printf("Error: pcFileName is null\n");
+    return -1;
   }
 
-  printf("#%s: NewRecordFileName:[%s]\n", __func__, pcFileName[0]);
+  printf("#%s: Handle:%p idx:%u, fileIndex:%d, ...\n", __func__, pHandle,
+         *((RK_U32 *)pHandle), muxerId);
+  sprintf(pcFileName, "/userdata/MuxerCbTest_%u.mp4",
+          *((RK_U32 *)pHandle));
+
+  printf("#%s: NewRecordFileName:[%s]\n", __func__, pcFileName);
 
   *((RK_U32 *)pHandle) = *((RK_U32 *)pHandle) + 1;
 
@@ -322,6 +325,7 @@ int main(int argc, char *argv[]) {
    * **********************************************/
   MUXER_CHN_ATTR_S stMuxerAttr;
   memset(&stMuxerAttr, 0, sizeof(stMuxerAttr));
+  stMuxerAttr.u32MuxerId = 0;
   stMuxerAttr.enMode = MUXER_MODE_AUTOSPLIT;
   stMuxerAttr.enType = MUXER_TYPE_MP4;
   stMuxerAttr.stSplitAttr.enSplitType = MUXER_SPLIT_TYPE_TIME;
