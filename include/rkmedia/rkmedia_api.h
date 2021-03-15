@@ -159,6 +159,8 @@ _CAPI RK_S32 RK_MPI_VENC_InsertUserData(VENC_CHN VencChn, RK_U8 *pu8Data,
 _CAPI RK_S32 RK_MPI_VENC_SetResolution(
     VENC_CHN VencChn, VENC_RESOLUTION_PARAM_S stResolutionParam);
 
+_CAPI RK_S32 RK_MPI_VENC_SetRotation(VENC_CHN VeChn, VENC_ROTATION_E rotation_rate);
+
 _CAPI RK_S32 RK_MPI_VENC_GetRoiAttr(VENC_CHN VencChn,
                                     VENC_ROI_ATTR_S *pstRoiAttr,
                                     RK_S32 roi_index);

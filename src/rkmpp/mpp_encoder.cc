@@ -350,7 +350,14 @@ int MPPEncoder::Process(const std::shared_ptr<MediaBuffer> &input,
       cfg_check.img_cfg.image_info.height != hw_buffer->GetHeight() ||
       cfg_check.img_cfg.image_info.vir_width != hw_buffer->GetVirWidth() ||
       cfg_check.img_cfg.image_info.vir_height != hw_buffer->GetVirHeight()) {
-    RKMEDIA_LOGE("The resolution of the input buffer is wrong.\n");
+    RKMEDIA_LOGE("The resolution of the input buffer is wrong. check[%d, %d, "
+                 "%d, %d], buffer[%d, %d, %d, %d]\n",
+                 cfg_check.img_cfg.image_info.width,
+                 cfg_check.img_cfg.image_info.height,
+                 cfg_check.img_cfg.image_info.vir_width,
+                 cfg_check.img_cfg.image_info.vir_height, hw_buffer->GetWidth(),
+                 hw_buffer->GetHeight(), hw_buffer->GetVirWidth(),
+                 hw_buffer->GetVirHeight());
     return 0;
   }
 

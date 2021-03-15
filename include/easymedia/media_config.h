@@ -234,6 +234,8 @@ _API int video_encoder_set_roi_regions(std::shared_ptr<Flow> &enc_flow,
 _API int video_encoder_set_gop_size(std::shared_ptr<Flow> &enc_flow, int gop);
 _API int video_encoder_set_resolution(std::shared_ptr<Flow> &enc_flow,
                                       VideoResolutionCfg *vid_cfg);
+_API int video_encoder_set_rotation(std::shared_ptr<Flow> &enc_flow,
+                                    int rotation_cfg);
 _API int video_move_detect_set_rects(std::shared_ptr<Flow> &md_flow,
                                      ImageRect *rects, int rect_cnt);
 _API int video_move_detect_set_rects(std::shared_ptr<Flow> &md_flow,

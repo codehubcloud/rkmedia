@@ -775,6 +775,23 @@ int video_encoder_set_resolution(std::shared_ptr<Flow> &enc_flow,
   return 0;
 }
 
+int video_encoder_set_rotation(std::shared_ptr<Flow> &enc_flow,
+                                 int rotation_cfg) {
+  if (!enc_flow)
+    return -EINVAL;
+
+  int *param = (int *)malloc(sizeof(int));
+  if (!param)
+    return -ENOSPC;
+
+  *param = rotation_cfg;
+  auto pbuff = std::make_shared<ParameterBuffer>(0);
+  pbuff->SetPtr(param, sizeof(int));
+  enc_flow->Control(VideoEncoder::kRotationChange, pbuff);
+
+  return 0;
+}
+
 int video_encoder_enable_statistics(std::shared_ptr<Flow> &enc_flow,
                                     int enable) {
   if (!enc_flow)

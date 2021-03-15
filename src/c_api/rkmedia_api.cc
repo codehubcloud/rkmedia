@@ -3075,6 +3075,16 @@ static RK_S32 RK_MPI_VENC_SetResolution_If_Change(VENC_CHN VeChn,
   return ret;
 }
 
+static RK_S32 RK_MPI_VENC_SetRotation_If_Change(VENC_CHN VeChn,
+                                                VENC_ATTR_S *stVencAttr) {
+  RK_S32 ret = RK_ERR_SYS_OK;
+  if (g_venc_chns[VeChn].venc_attr.attr.stVencAttr.enRotation !=
+      stVencAttr->enRotation) {
+    ret = RK_MPI_VENC_SetRotation(VeChn, stVencAttr->enRotation);
+  }
+  return ret;
+}
+
 static RK_S32 RK_MPI_VENC_SetRcMode_If_Change(VENC_CHN VeChn,
                                               VENC_RC_ATTR_S *stRcAttr) {
   RK_S32 ret = RK_ERR_SYS_OK;
@@ -3380,6 +3390,10 @@ RK_S32 RK_MPI_VENC_SetVencChnAttr(VENC_CHN VeChn,
     return ret;
 
   ret = RK_MPI_VENC_SetResolution_If_Change(VeChn, &stVencChnAttr->stVencAttr);
+  if (ret)
+    return ret;
+
+  ret = RK_MPI_VENC_SetRotation_If_Change(VeChn, &stVencChnAttr->stVencAttr);
   if (ret)
     return ret;
 
@@ -3941,6 +3955,30 @@ RK_S32 RK_MPI_VENC_SetResolution(VENC_CHN VeChn,
         stResolutionParam.u32Width;
     g_venc_chns[VeChn].venc_attr.attr.stVencAttr.u32PicHeight =
         stResolutionParam.u32Height;
+  }
+  g_venc_mtx.unlock();
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_VENC_SetRotation(VENC_CHN VeChn, VENC_ROTATION_E rotation_rate) {
+  if ((VeChn < 0) || (VeChn >= VENC_MAX_CHN_NUM))
+    return -RK_ERR_VENC_INVALID_CHNID;
+  if (g_venc_chns[VeChn].status < CHN_STATUS_OPEN)
+    return -RK_ERR_VENC_NOTREADY;
+  if (g_venc_chns[VeChn].venc_attr.bFullFunc) {
+    return -RK_ERR_VENC_NOT_SUPPORT;
+  }
+  if ((g_venc_chns[VeChn].venc_attr.attr.stVencAttr.enType ==
+       RK_CODEC_TYPE_JPEG) ||
+      (g_venc_chns[VeChn].venc_attr.attr.stVencAttr.enType ==
+       RK_CODEC_TYPE_MJPEG)) {
+    return -RK_ERR_VENC_NOT_SUPPORT;
+  }
+  g_venc_mtx.lock();
+  int ret = video_encoder_set_rotation(g_venc_chns[VeChn].rkmedia_flow,
+                                       rotation_rate);
+  if (ret) {
+    g_venc_chns[VeChn].venc_attr.attr.stVencAttr.enRotation = rotation_rate;
   }
   g_venc_mtx.unlock();
   return RK_ERR_SYS_OK;
@@ -6459,11 +6497,13 @@ RK_S32 RK_MPI_MUXER_EnableChn(MUXER_CHN VmChn, MUXER_CHN_ATTR_S *pstAttr) {
     return -RK_ERR_MUXER_ILLEGAL_PARAM;
   }
 
-  RKMEDIA_LOGD("[%s]: pre-record time: %d(s)\n", __func__, pstAttr->u32PreRecTimeSec);
+  RKMEDIA_LOGD("[%s]: pre-record time: %d(s)\n", __func__,
+               pstAttr->u32PreRecTimeSec);
   PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_PRE_RECORD_TIME,
                          pstAttr->u32PreRecTimeSec);
 
-  RKMEDIA_LOGD("[%s]: pre-record cache time: %d(s)\n", __func__, pstAttr->u32PreRecCacheTime);
+  RKMEDIA_LOGD("[%s]: pre-record cache time: %d(s)\n", __func__,
+               pstAttr->u32PreRecCacheTime);
   PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_PRE_RECORD_CACHE_TIME,
                          pstAttr->u32PreRecCacheTime);
 
@@ -6806,13 +6846,14 @@ RK_S32 RK_MPI_MUXER_StreamStop(MUXER_CHN VmChn) {
   return (ret == 0) ? RK_ERR_SYS_OK : RK_ERR_MUXER_ILLEGAL_PARAM;
 }
 
-RK_S32 RK_MPI_MUXER_ManualSplit(MUXER_CHN VmChn, MUXER_MANUAL_SPLIT_ATTR_S *pstSplitAttr) {
+RK_S32 RK_MPI_MUXER_ManualSplit(MUXER_CHN VmChn,
+                                MUXER_MANUAL_SPLIT_ATTR_S *pstSplitAttr) {
   if ((VmChn < 0) || (VmChn > MUXER_MAX_CHN_NUM))
     return -RK_ERR_MUXER_INVALID_CHNID;
 
- if(pstSplitAttr->enManualType != MUXER_PRE_MANUAL_SPLIT) {
-    RKMEDIA_LOGE("[%s]: Unsupported manual split type: %d\n",
-                 __func__, pstSplitAttr->enManualType);
+  if (pstSplitAttr->enManualType != MUXER_PRE_MANUAL_SPLIT) {
+    RKMEDIA_LOGE("[%s]: Unsupported manual split type: %d\n", __func__,
+                 pstSplitAttr->enManualType);
     return -RK_ERR_MUXER_ILLEGAL_PARAM;
   }
 
@@ -6827,9 +6868,9 @@ RK_S32 RK_MPI_MUXER_ManualSplit(MUXER_CHN VmChn, MUXER_MANUAL_SPLIT_ATTR_S *pstS
     return -RK_ERR_MUXER_BUSY;
   }
 
-  int ret =
-      g_muxer_chns[VmChn].rkmedia_flow->Control(easymedia::S_MANUAL_SPLIT_STREAM,
-                                                pstSplitAttr->stPreSplitAttr.u32DurationSec);
+  int ret = g_muxer_chns[VmChn].rkmedia_flow->Control(
+      easymedia::S_MANUAL_SPLIT_STREAM,
+      pstSplitAttr->stPreSplitAttr.u32DurationSec);
   g_muxer_mtx.unlock();
 
   return (ret == 0) ? RK_ERR_SYS_OK : RK_ERR_MUXER_ILLEGAL_PARAM;

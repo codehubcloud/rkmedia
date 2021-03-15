@@ -506,6 +506,43 @@ bool MPPMJPEGConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
     iconfig.image_info.height = vid_cfg->height;
     iconfig.image_info.vir_width = vid_cfg->vir_width;
     iconfig.image_info.vir_height = vid_cfg->vir_height;
+  } else if (change & VideoEncoder::kRotationChange) {
+    // unsupport return
+    RKMEDIA_LOGE("MPP Encoder[JPEG]: Unsupport set rotation dynamically\n");
+    return false;
+    if (val->GetSize() < sizeof(int)) {
+      RKMEDIA_LOGE("MPP Encoder[JPEG]: Incomplete Rotation params\n");
+      return false;
+    }
+    int *rotation = (int *)val->GetPtr();
+    MppEncRotationCfg rotation_enum = MPP_ENC_ROT_0;
+    switch (*rotation) {
+    case 0:
+      rotation_enum = MPP_ENC_ROT_0;
+      break;
+    case 90:
+      rotation_enum = MPP_ENC_ROT_90;
+      break;
+    case 270:
+      rotation_enum = MPP_ENC_ROT_270;
+      break;
+    default:
+      RKMEDIA_LOGE("MPP Encoder[JPEG]: set rotaion(%d) is invalid!\n",
+                   *rotation);
+      return false;
+    }
+    RKMEDIA_LOGI("MPP Encoder[JPEG]: rotation set(%d), old rotation(%d).\n",
+                 *rotation, vconfig.rotation);
+    if (*rotation == vconfig.rotation) {
+      return true;
+    }
+    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:rotation", rotation_enum);
+    ret = mpp_enc.EncodeControl(MPP_ENC_SET_CFG, enc_cfg);
+    if (ret) {
+      RKMEDIA_LOGE("MPP Encoder[JPEG]: set rotation cfg failed ret %d\n", ret);
+      return false;
+    }
+    vconfig.rotation = *rotation;
   }
 #ifdef RGA_OSD_ENABLE
   else if (change & VideoEncoder::kOSDDataChange) {
@@ -1533,6 +1570,42 @@ bool MPPCommonConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
     iconfig.image_info.height = vid_cfg->height;
     iconfig.image_info.vir_width = vid_cfg->vir_width;
     iconfig.image_info.vir_height = vid_cfg->vir_height;
+  } else if (change & VideoEncoder::kRotationChange) {
+    if (val->GetSize() < sizeof(int)) {
+      RKMEDIA_LOGE("MPP Encoder: Incomplete Rotation params\n");
+      return false;
+    }
+    int *rotation = (int *)val->GetPtr();
+    MppEncRotationCfg rotation_enum = MPP_ENC_ROT_0;
+    switch (*rotation) {
+    case 0:
+      rotation_enum = MPP_ENC_ROT_0;
+      break;
+    case 90:
+      rotation_enum = MPP_ENC_ROT_90;
+      break;
+    case 180:
+      rotation_enum = MPP_ENC_ROT_180;
+      break;
+    case 270:
+      rotation_enum = MPP_ENC_ROT_270;
+      break;
+    default:
+      RKMEDIA_LOGE("MPP Encoder: set rotaion(%d) is invalid!\n", *rotation);
+      return false;
+    }
+    RKMEDIA_LOGI("MPP Encoder: rotation set(%d), old rotation(%d).\n",
+                 *rotation, vconfig.rotation);
+    if (*rotation == vconfig.rotation) {
+      return true;
+    }
+    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:rotation", rotation_enum);
+    ret = mpp_enc.EncodeControl(MPP_ENC_SET_CFG, enc_cfg);
+    if (ret) {
+      RKMEDIA_LOGE("MPP Encoder: set rotation cfg failed ret %d\n", ret);
+      return false;
+    }
+    vconfig.rotation = *rotation;
   } else if (change & VideoEncoder::kSuperFrmChange) {
     if (val->GetSize() != sizeof(VencSuperFrmCfg)) {
       RKMEDIA_LOGE("MPP Encoder: invalid super frame cfg size\n");
