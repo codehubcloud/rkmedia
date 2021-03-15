@@ -6416,6 +6416,14 @@ RK_S32 RK_MPI_MUXER_EnableChn(MUXER_CHN VmChn, MUXER_CHN_ATTR_S *pstAttr) {
     return -RK_ERR_MUXER_ILLEGAL_PARAM;
   }
 
+  RKMEDIA_LOGD("[%s]: pre-record time: %d(s)\n", __func__, pstAttr->u32PreRecTimeSec);
+  PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_PRE_RECORD_TIME,
+                         pstAttr->u32PreRecTimeSec);
+
+  RKMEDIA_LOGD("[%s]: pre-record cache time: %d(s)\n", __func__, pstAttr->u32PreRecCacheTime);
+  PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_PRE_RECORD_CACHE_TIME,
+                         pstAttr->u32PreRecCacheTime);
+
   switch (pstAttr->enType) {
   case MUXER_TYPE_MP4:
     PARAM_STRING_APPEND(MuxerParamStr, KEY_OUTPUTDATATYPE, "mp4");
@@ -6750,6 +6758,35 @@ RK_S32 RK_MPI_MUXER_StreamStop(MUXER_CHN VmChn) {
 
   int ret =
       g_muxer_chns[VmChn].rkmedia_flow->Control(easymedia::S_STOP_SRTEAM, 0);
+  g_muxer_mtx.unlock();
+
+  return (ret == 0) ? RK_ERR_SYS_OK : RK_ERR_MUXER_ILLEGAL_PARAM;
+}
+
+RK_S32 RK_MPI_MUXER_ManualSplit(MUXER_CHN VmChn, MUXER_MANUAL_SPLIT_ATTR_S *pstSplitAttr) {
+  if ((VmChn < 0) || (VmChn > MUXER_MAX_CHN_NUM))
+    return -RK_ERR_MUXER_INVALID_CHNID;
+
+ if(pstSplitAttr->enManualType != MUXER_PRE_MANUAL_SPLIT) {
+    RKMEDIA_LOGE("[%s]: Unsupported manual split type: %d\n",
+                 __func__, pstSplitAttr->enManualType);
+    return -RK_ERR_MUXER_ILLEGAL_PARAM;
+  }
+
+  g_muxer_mtx.lock();
+  if (g_muxer_chns[VmChn].status < CHN_STATUS_OPEN) {
+    g_muxer_mtx.unlock();
+    return -RK_ERR_MUXER_NOTREADY;
+  }
+
+  if (!g_muxer_chns[VmChn].rkmedia_flow) {
+    g_muxer_mtx.unlock();
+    return -RK_ERR_MUXER_BUSY;
+  }
+
+  int ret =
+      g_muxer_chns[VmChn].rkmedia_flow->Control(easymedia::S_MANUAL_SPLIT_STREAM,
+                                                pstSplitAttr->stPreSplitAttr.u32DurationSec);
   g_muxer_mtx.unlock();
 
   return (ret == 0) ? RK_ERR_SYS_OK : RK_ERR_MUXER_ILLEGAL_PARAM;
