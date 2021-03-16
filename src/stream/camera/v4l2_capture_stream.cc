@@ -492,6 +492,31 @@ std::shared_ptr<MediaBuffer> V4L2CaptureStream::Read() {
                    get_rga_format(pix_fmt));
       RgaFilter::gRkRga.RkRgaCollorFill(&dst_info);
     }
+
+    /* set osd */
+    param_mtx.lock();
+    auto cur_osds = osds;
+    param_mtx.unlock();
+    for (auto &osd : cur_osds) {
+      if (!osd.second.enable)
+        continue;
+
+      rga_info_t src_info, pat_info;
+      memset(&src_info, 0, sizeof(src_info));
+      src_info.fd = ret_buf->GetFD();
+      if (src_info.fd < 0)
+        src_info.virAddr = ret_buf->GetPtr();
+      src_info.mmuFlag = 1;
+      src_info.blend = 0xff0501;
+      rga_set_rect(&src_info.rect, osd.second.x, osd.second.y, osd.second.w,
+                   osd.second.h, width, height, get_rga_format(pix_fmt));
+      memset(&pat_info, 0, sizeof(rga_info_t));
+      pat_info.virAddr = osd.second.data;
+      pat_info.mmuFlag = 1;
+      rga_set_rect(&pat_info.rect, 0, 0, osd.second.w, osd.second.h,
+                   osd.second.w, osd.second.h, get_rga_format(osd.second.fmt));
+      RgaFilter::gRkRga.RkRgaBlit(&src_info, &src_info, &pat_info);
+    }
   } else {
     if (v4l2_ctx->IoCtrl(VIDIOC_QBUF, &buf) < 0)
       RKMEDIA_LOGE("%s, index=%d, ioctl(VIDIOC_QBUF): %m\n", dev, buf.index);

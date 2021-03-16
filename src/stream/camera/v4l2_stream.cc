@@ -215,6 +215,18 @@ int V4L2Stream::IoCtrl(unsigned long int request, ...) {
     param_mtx.unlock();
     return 0;
   }
+  case S_RGA_OSD_INFO: {
+    va_start(vl, request);
+    void *arg = va_arg(vl, void *);
+    va_end(vl);
+    ImageOsd *osd = (ImageOsd *)arg;
+    OsdInfo info = {osd->x,    osd->y,       osd->w,     osd->h,
+                    osd->data, osd->pix_fmt, osd->enable};
+    param_mtx.lock();
+    osds[osd->id] = info;
+    param_mtx.unlock();
+    break;
+  }
   }
   return -1;
 }

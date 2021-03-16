@@ -117,7 +117,7 @@ int RgaFilter::Process(std::shared_ptr<MediaBuffer> input,
   cur_flip = flip;
   std::vector<ImageBorder> cur_lines = lines;
   cur_hide = hide;
-  std::map<std::string, OsdInfo> cur_osds = osds;
+  std::map<int, OsdInfo> cur_osds = osds;
   ImageRegionLuma cur_region_luma;
   memcpy(&cur_region_luma, &region_luma, sizeof(ImageRegionLuma));
   param_mtx.unlock();
@@ -272,12 +272,10 @@ int RgaFilter::IoCtrl(unsigned long int request, ...) {
     break;
   case S_RGA_OSD_INFO: {
     ImageOsd *osd = (ImageOsd *)arg;
-    OsdInfo info = {osd->data, osd->pix_fmt};
-    char str[128];
-    snprintf(str, sizeof(str), "%d, %d, %d, %d", osd->x, osd->y, osd->w,
-             osd->h);
+    OsdInfo info = {osd->x,    osd->y,       osd->w,     osd->h,
+                    osd->data, osd->pix_fmt, osd->enable};
     param_mtx.lock();
-    osds[str] = info;
+    osds[osd->id] = info;
     param_mtx.unlock();
     break;
   }
@@ -337,10 +335,9 @@ static void dummp_rga_info(rga_info_t info, std::string name) {
 #endif
 
 int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
-             std::vector<ImageBorder> &lines,
-             std::map<std::string, OsdInfo> osds, ImageRegionLuma *region_luma,
-             ImageRect *src_rect, ImageRect *dst_rect, int rotate,
-             FlipEnum flip, int hide) {
+             std::vector<ImageBorder> &lines, std::map<int, OsdInfo> osds,
+             ImageRegionLuma *region_luma, ImageRect *src_rect,
+             ImageRect *dst_rect, int rotate, FlipEnum flip, int hide) {
   if (!src || !src->IsValid())
     return -EINVAL;
   if (!dst || !dst->IsValid())
@@ -457,18 +454,19 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
   }
 
   for (auto &osd : osds) {
-    int x, y, w, h;
-    sscanf(osd.first.c_str(), "%d, %d, %d, %d", &x, &y, &w, &h);
+    if (!osd.second.enable)
+      continue;
 
     memcpy(&src_info, &dst_info, sizeof(rga_info_t));
     src_info.blend = 0xff0501;
-    rga_set_rect(&src_info.rect, x, y, w, h, dst->GetVirWidth(),
-                 dst->GetVirHeight(), get_rga_format(dst->GetPixelFormat()));
+    rga_set_rect(&src_info.rect, osd.second.x, osd.second.y, osd.second.w,
+                 osd.second.h, dst->GetVirWidth(), dst->GetVirHeight(),
+                 get_rga_format(dst->GetPixelFormat()));
     memset(&pat_info, 0, sizeof(rga_info_t));
     pat_info.virAddr = osd.second.data;
     pat_info.mmuFlag = 1;
-    rga_set_rect(&pat_info.rect, 0, 0, w, h, w, h,
-                 get_rga_format(osd.second.fmt));
+    rga_set_rect(&pat_info.rect, 0, 0, osd.second.w, osd.second.h, osd.second.w,
+                 osd.second.h, get_rga_format(osd.second.fmt));
     RgaFilter::gRkRga.RkRgaBlit(&src_info, &src_info, &pat_info);
   }
 
