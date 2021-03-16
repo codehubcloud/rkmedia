@@ -34,6 +34,7 @@ MPPEncoder::MPPEncoder()
 #ifdef MPP_SUPPORT_HW_OSD
   // reset osd data.
   memset(&osd_data, 0, sizeof(osd_data));
+  memset(&osd_data2, 0, sizeof(osd_data2));
   osd_buf_grp = NULL;
 #endif
 
@@ -63,6 +64,13 @@ MPPEncoder::~MPPEncoder() {
     RKMEDIA_LOGD("MPP Encoder: free osd buff\n");
     mpp_buffer_put(osd_data.buf);
     osd_data.buf = NULL;
+  }
+  for (int i = 0; i < OSD_REGIONS_CNT; i++) {
+    RKMEDIA_LOGD("MPP Encoder: free osd2 buff\n");
+    if (osd_data2.region[i].buf) {
+      mpp_buffer_put(osd_data2.region[i].buf);
+      osd_data2.region[i].buf = NULL;
+    }
   }
   if (osd_buf_grp) {
     RKMEDIA_LOGD("MPP Encoder: free osd buff group\n");
@@ -108,7 +116,7 @@ bool MPPEncoder::Init() {
     RKMEDIA_LOGE("MPP Encoder: failed to get mpp buffer group! ret=%d\n", ret);
     return false;
   }
-  ret = mpp_buffer_group_limit_config(osd_buf_grp, 0, 2);
+  ret = mpp_buffer_group_limit_config(osd_buf_grp, 0, OSD_REGIONS_CNT + 1);
   if (ret) {
     RKMEDIA_LOGE("MPP Encoder: failed to limit buffer group! ret=%d\n", ret);
     return false;
@@ -186,6 +194,11 @@ int MPPEncoder::PrepareMppFrame(const std::shared_ptr<MediaBuffer> &input,
     RKMEDIA_LOGD("MPP Encoder: set osd data(%d regions) to frame\n",
                  osd_data.num_region);
     mpp_meta_set_ptr(meta, KEY_OSD_DATA, (void *)&osd_data);
+  }
+  if (osd_data2.num_region) {
+    RKMEDIA_LOGD("MPP Encoder: set osd data2(%d regions) to frame\n",
+                 osd_data2.num_region);
+    mpp_meta_set_ptr(meta, KEY_OSD_DATA2, (void *)&osd_data2);
   }
 #endif // MPP_SUPPORT_HW_OSD
 
@@ -672,6 +685,90 @@ int MPPEncoder::OsdPaletteSet(uint32_t *ptl_data) {
   return ret;
 }
 
+static int OsdUpdateRegionInfo2(MppEncOSDData2 *osd, OsdRegionData *region_data,
+                                MppBufferGroup buf_grp) {
+  uint32_t new_size = 0;
+  uint32_t old_size = 0;
+  uint8_t rid = region_data->region_id;
+  uint8_t *region_src = NULL;
+  uint8_t *region_dst = NULL;
+  if (!region_data->enable) {
+    osd->region[rid].enable = 0;
+    osd->num_region = 0;
+    for (int i = 0; i < OSD_REGIONS_CNT; i++) {
+      if (osd->region[i].enable) {
+        osd->num_region = i + 1;
+      }
+    }
+    assert(osd->num_region <= 8);
+    return 0;
+  }
+
+  // get buffer size to compare.
+  new_size = region_data->width * region_data->height;
+  // If there is enough space, reuse the previous buffer.
+  // However, the current area must be active, so as to
+  // avoid opening up too large a buffer at the beginning,
+  // and it will not be reduced later.
+  if (osd->region[rid].enable)
+    old_size = osd->region[rid].num_mb_x * osd->region[rid].num_mb_y * 256;
+
+  // update region info.
+  osd->region[rid].enable = 1;
+  osd->region[rid].inverse = region_data->inverse;
+  osd->region[rid].start_mb_x = region_data->pos_x / 16;
+  osd->region[rid].start_mb_y = region_data->pos_y / 16;
+  osd->region[rid].num_mb_x = region_data->width / 16;
+  osd->region[rid].num_mb_y = region_data->height / 16;
+  osd->num_region = 0;
+  for (int i = 0; i < OSD_REGIONS_CNT; i++) {
+    if (osd->region[i].enable) {
+      osd->num_region = i + 1;
+    }
+  }
+  assert(osd->num_region <= 8);
+
+  // 256 * 16 => 4096 is enough for osd.
+  assert(osd->region[rid].start_mb_x <= 256);
+  assert(osd->region[rid].start_mb_y <= 256);
+  assert(osd->region[rid].num_mb_x <= 256);
+  assert(osd->region[rid].num_mb_y <= 256);
+
+  // region[rid] buffer size is enough, copy data directly.
+  if (old_size >= new_size) {
+    RKMEDIA_LOGD("MPP Encoder: Region[%d] reuse old buff:%u, new_size:%u\n",
+                 rid, old_size, new_size);
+    region_src = region_data->buffer;
+    region_dst = (uint8_t *)mpp_buffer_get_ptr(osd->region[rid].buf);
+    memcpy(region_dst, region_src, new_size);
+  } else {
+    // region[rid] buffer size too small, resize buffer.
+    MppBuffer new_buff = NULL;
+    MppBuffer old_buff = NULL;
+    old_buff = osd->region[rid].buf;
+    int ret = mpp_buffer_get(buf_grp, &new_buff, new_size);
+    if (ret) {
+      RKMEDIA_LOGE("MPP Encoder: get osd %dBytes buffer failed(%d)\n", new_size,
+                   ret);
+      // reset target region.
+      osd->region[rid].enable = 0;
+      osd->region[rid].start_mb_x = 0;
+      osd->region[rid].start_mb_y = 0;
+      osd->region[rid].buf_offset = 0;
+      return -1;
+    }
+    region_src = region_data->buffer;
+    region_dst = (uint8_t *)mpp_buffer_get_ptr(new_buff);
+    memcpy(region_dst, region_src, new_size);
+    osd->region[rid].buf = new_buff;
+    if (old_buff) {
+      mpp_buffer_put(old_buff);
+      old_buff = NULL;
+    }
+  }
+  return 0;
+}
+
 static int OsdUpdateRegionInfo(MppEncOSDData *osd, OsdRegionData *region_data,
                                MppBufferGroup buf_grp) {
   uint32_t new_size = 0;
@@ -823,11 +920,16 @@ int MPPEncoder::OsdRegionSet(OsdRegionData *rdata) {
     rdata->pos_x = UPALIGNTO16(rdata->pos_x);
     rdata->pos_y = UPALIGNTO16(rdata->pos_y);
   }
-
 #ifndef NDEBUG
   OsdDummpRegions(rdata);
 #endif
-  int ret = OsdUpdateRegionInfo(&osd_data, rdata, osd_buf_grp);
+  int ret;
+  if (1) {
+    ret = OsdUpdateRegionInfo2(&osd_data2, rdata, osd_buf_grp);
+  } else {
+    ret = OsdUpdateRegionInfo(&osd_data, rdata, osd_buf_grp);
+  }
+
 #ifndef NDEBUG
   OsdDummpMppOsd(&osd_data);
 #endif
