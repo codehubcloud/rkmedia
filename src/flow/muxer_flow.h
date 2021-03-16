@@ -62,7 +62,8 @@ private:
   MediaConfig aud_enc_config;
   bool video_in;
   bool audio_in;
-  int64_t file_duration;
+  int64_t file_duration;      //s
+  int64_t real_file_duration; //ms
   int64_t file_index;
   int64_t last_ts;
   bool file_time_en;

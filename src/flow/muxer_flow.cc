@@ -54,11 +54,12 @@ static int muxer_buffer_callback(void *handler, uint8_t *buf, int buf_size) {
 
 MuxerFlow::MuxerFlow(const char *param)
     : video_recorder(nullptr), video_in(false), audio_in(false),
-      file_duration(-1), file_index(-1), last_ts(0), file_time_en(false),
-      enable_streaming(true), file_name_cb(nullptr), file_name_handle(nullptr),
-      manual_split(false), manual_split_record(false),
-      manual_split_file_duration(0), pre_record_time(0),
-      pre_record_cache_time(0), vid_buffer_size(0), aud_buffer_size(0) {
+      file_duration(-1), real_file_duration(-1), file_index(-1), last_ts(0),
+      file_time_en(false), enable_streaming(true), file_name_cb(nullptr),
+      file_name_handle(nullptr), manual_split(false),
+      manual_split_record(false), manual_split_file_duration(0),
+      pre_record_time(0), pre_record_cache_time(0), vid_buffer_size(0),
+      aud_buffer_size(0) {
   std::list<std::string> separate_list;
   std::map<std::string, std::string> params;
 
@@ -393,6 +394,7 @@ void MuxerFlow::CheckRecordEnd(int64_t duration_us,
     return;
 
   if (vid_buffer->GetUSTimeStamp() - last_ts >= duration_us * 1000000) {
+    real_file_duration = (vid_buffer->GetUSTimeStamp() - last_ts) / 1000;
     video_recorder.reset();
     video_recorder = nullptr;
     video_extra = nullptr;
@@ -605,6 +607,7 @@ bool save_buffer(Flow *f, MediaBufferVector &input_vector) {
   if (recorder == nullptr) {
     recorder = flow->NewRecorder(flow->GenFilePath().c_str());
     flow->last_ts = 0;
+    flow->real_file_duration = 0;
     if (recorder == nullptr) {
       flow->enable_streaming = false;
       flow->manual_split = false;
@@ -687,9 +690,9 @@ VideoRecorder::~VideoRecorder() {
   MuxerFlow *muxer_flow_ptr = static_cast<MuxerFlow *>(muxer_flow);
   if (muxer_flow_ptr->manual_split_record) {
     ProcessEvent(MUX_EVENT_MANUAL_SPLIT_END,
-                 (int)muxer_flow_ptr->manual_split_file_duration);
+                 (int)muxer_flow_ptr->real_file_duration);
   } else {
-    ProcessEvent(MUX_EVENT_FILE_END, (int)muxer_flow_ptr->file_duration);
+    ProcessEvent(MUX_EVENT_FILE_END, (int)muxer_flow_ptr->real_file_duration);
   }
 
   if (muxer) {
