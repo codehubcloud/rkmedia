@@ -4506,7 +4506,7 @@ RK_S32 RK_MPI_VENC_SetSuperFrameStrategy(
   if (!pstSuperFrmParam)
     return -RK_ERR_VENC_ILLEGAL_PARAM;
 
-  if (g_venc_chns[VeChn].status != CHN_STATUS_OPEN)
+  if (g_venc_chns[VeChn].status < CHN_STATUS_OPEN)
     return -RK_ERR_VENC_NOTREADY;
 
   if (!g_venc_chns[VeChn].rkmedia_flow)
