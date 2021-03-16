@@ -142,7 +142,45 @@ typedef struct rkMUXER_CHN_ATTR_S {
   MUXER_VIDEO_STREAM_PARAM_S stVideoStreamParam;
   // audio stream params
   MUXER_AUDIO_STREAM_PARAM_S stAudioStreamParam;
+
+  //pre record time
+  RK_U32 u32PreRecTimeSec;
+  //pre record time(s)
+  RK_U32 u32PreRecCacheTime;
 } MUXER_CHN_ATTR_S;
+
+/* record manual split type enum */
+typedef enum {
+  MUXER_POST_MANUAL_SPLIT = 0, /* post maunal split type */
+  MUXER_PRE_MANUAL_SPLIT,      /* pre manual split type */
+  MUXER_NORMAL_MANUAL_SPLIT,   /* normal manual split type */
+  MUXER_MANUAL_SPLIT_BUTT
+} MUXER_MANUAL_SPLIT_TYPE_E;
+
+/* post manual split attribute */
+typedef struct {
+  RK_U32 u32AfterSec; /* manual split file will end after u32AfterSec */
+} MUXER_POST_MANUAL_SPLIT_ATTR_S;
+
+/* pre manual split attribute */
+typedef struct {
+  RK_U32 u32DurationSec; /* file duration of manual split file */
+} MUXER_PRE_MANUAL_SPLIT_ATTR_S;
+
+/* normal manual split attribute */
+typedef struct {
+  RK_U32 u32Rsv; /* reserve */
+} MUXER_NORMAL_MANUAL_SPLIT_ATTR_S;
+
+/* pre manual split attribute */
+typedef struct {
+  MUXER_MANUAL_SPLIT_TYPE_E enManualType;               /* maual split type */
+  union {
+    MUXER_POST_MANUAL_SPLIT_ATTR_S stPostSplitAttr;     /* post manual split attr */
+    MUXER_PRE_MANUAL_SPLIT_ATTR_S stPreSplitAttr;       /* pre manual split attr */
+    MUXER_NORMAL_MANUAL_SPLIT_ATTR_S stNormalSplitAttr; /* normal manual split attr */
+  };
+} MUXER_MANUAL_SPLIT_ATTR_S;
 
 #ifdef __cplusplus
 }

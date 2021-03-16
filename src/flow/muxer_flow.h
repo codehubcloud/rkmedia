@@ -18,6 +18,7 @@
 #include "unistd.h"
 
 namespace easymedia {
+#define PRE_RECORD_DEBUG 0
 
 typedef int (*GET_FILE_NAMES_CB)(void *handle, int file_cnt, char **file_name);
 
@@ -33,14 +34,19 @@ public:
   MuxerFlow(const char *param);
   virtual ~MuxerFlow();
   static const char *GetFlowName() { return "muxer_flow"; }
-
   virtual int Control(unsigned long int request, ...) final;
 
+private:
   void StartStream();
   void StopStream();
-
-private:
+  void ManualSplit();
   std::shared_ptr<VideoRecorder> NewRecorder(const char *path);
+  std::string GenFilePath();
+  int GetVideoExtradata(std::shared_ptr<MediaBuffer> vid_buffer);
+  void CheckRecordEnd(int64_t duration_us, std::shared_ptr<MediaBuffer> vid_buffer);
+  void DequePushBack(std::deque<std::shared_ptr<MediaBuffer>> *deque,
+    std::shared_ptr<MediaBuffer> buffer, bool is_video);
+  void PreRecordWrite();
   friend bool save_buffer(Flow *f, MediaBufferVector &input_vector);
   friend int muxer_buffer_callback(void *handler, uint8_t *buf, int buf_size);
 
@@ -61,11 +67,19 @@ private:
   int64_t last_ts;
   bool file_time_en;
   bool is_use_customio;
-  std::string GenFilePath();
   bool enable_streaming;
   // get file name frome callback
   GET_FILE_NAMES_CB file_name_cb;
   void *file_name_handle;
+  bool manual_split;
+  bool manual_split_record;
+  int64_t manual_split_file_duration;
+  unsigned int pre_record_time;
+  unsigned int pre_record_cache_time;
+  std::deque<std::shared_ptr<MediaBuffer>> vid_cached_buffers;
+  std::deque<std::shared_ptr<MediaBuffer>> aud_cached_buffers;
+  int vid_buffer_size;
+  int aud_buffer_size;
 };
 
 class VideoRecorder {
