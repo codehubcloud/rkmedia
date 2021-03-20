@@ -339,7 +339,7 @@ static void *GetMediaBuffer(void *arg) {
   rockx_image_release(&input_image);
   rockx_destroy(object_track_handle);
   rockx_destroy(object_det_handle);
-  rockx_release_config(g_rockx_config);
+  rockx_release_config(config);
   return NULL;
 }
 
@@ -442,7 +442,7 @@ static void *GetMediaBufferStress(void *arg) {
     rockx_image_release(&input_image);
     rockx_destroy(object_track_handle);
     rockx_destroy(object_det_handle);
-    rockx_release_config(g_rockx_config);
+    rockx_release_config(config);
     printf("destroy %s success\n", data_name);
   }
 
