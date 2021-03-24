@@ -167,13 +167,24 @@ static int AI_TALKVQE_Process(AUDIO_VQE_S *handle, unsigned char *in,
 int AI_RECORDVQE_Init(AUDIO_VQE_S *handle, VQE_CONFIG_S *config) {
   SampleInfo sample_info = handle->sample_info;
 
-  if (!(sample_info.channels == 1 && sample_info.fmt == SAMPLE_FMT_S16 &&
-        (sample_info.sample_rate >= 8000 &&
-         sample_info.sample_rate <= 48000))) {
-    RKMEDIA_LOGI(
-        "check failed: (sample_info.channels == 1 && sample_info.fmt == SAMPLE_FMT_S16 && \
-		 (sample_info.sample_rate >= 8000 && sample_info.sample_rate <= 48000))");
+  if (!(sample_info.fmt == SAMPLE_FMT_S16 && sample_info.sample_rate >= 8000 &&
+        sample_info.sample_rate <= 48000)) {
+    RKMEDIA_LOGI("check failed: fmt == SAMPLE_FMT_S16 && sample_rate >= 8000 "
+                 "&& sample_rate <= 48000");
     return -1;
+  }
+  if (handle->layout == AI_LAYOUT_NORMAL) {
+    if (sample_info.channels != 1) {
+      RKMEDIA_LOGI(
+          "ANR check failed: layout == AI_LAYOUT_NORMAL, channels must be 1");
+      return -1;
+    }
+  } else {
+    if (sample_info.channels != 2) {
+      RKMEDIA_LOGI(
+          "ANR check failed: layout != AI_LAYOUT_NORMAL, channels must be 2");
+      return -1;
+    }
   }
 
   RKAP_ANR_State state;
@@ -199,7 +210,31 @@ int AI_RECORDVQE_Deinit(AUDIO_VQE_S *handle) {
 
 static int AI_RECORDVQE_Process(AUDIO_VQE_S *handle, unsigned char *in,
                                 unsigned char *out) {
-  RKAP_ANR_Process(handle->ap_handle, (int16_t *)in, (int16_t *)out);
+  // for hardware refs signal
+  int16_t *sigin;
+  int16_t bytes =
+      handle->stVqeConfig.stAiTalkConfig.s32FrameSample * 4; // S16 && 2 channel
+
+  unsigned char prebuf[bytes] = {0};
+  unsigned char sigout[bytes / 2] = {0};
+  int nb_samples = bytes / 4;
+
+  sigin = (int16_t *)prebuf;
+  if (handle->layout == AI_LAYOUT_MIC_REF) {
+    for (int i = 0; i < nb_samples; i++)
+      sigin[i] = *((int16_t *)in + i * 2);
+  } else if (handle->layout == AI_LAYOUT_REF_MIC) {
+    for (int i = 0; i < nb_samples; i++)
+      sigin[i] = *((int16_t *)in + i * 2 + 1);
+  }
+  RKAP_ANR_Process(handle->ap_handle, sigin, (int16_t *)sigout);
+
+  int16_t *tmp2 = (int16_t *)sigout;
+  int16_t *tmp1 = (int16_t *)out;
+  for (int j = 0; j < nb_samples; j++) {
+    *tmp1++ = *tmp2;
+    *tmp1++ = *tmp2++;
+  }
   return 0;
 }
 
