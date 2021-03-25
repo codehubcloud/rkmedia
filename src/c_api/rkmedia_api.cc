@@ -1452,6 +1452,12 @@ RK_S32 RK_MPI_SYS_SetFrameRate(MOD_ID_E enModID, RK_S32 s32ChnID,
     return -RK_ERR_SYS_ILLEGAL_PARAM;
 
   switch (enModID) {
+  case RK_ID_VI:
+    if (s32ChnID < 0 || s32ChnID >= VI_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_vi_chns[s32ChnID];
+    target_mutex = &g_vi_mtx;
+    break;
   case RK_ID_VENC:
     if (s32ChnID < 0 || s32ChnID >= VENC_MAX_CHN_NUM)
       return -RK_ERR_SYS_ILLEGAL_PARAM;
