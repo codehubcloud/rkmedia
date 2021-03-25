@@ -410,8 +410,8 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
 #endif
 
   // flush cache,  2688x1520 NV12 cost 1399us, 1080P cost 905us
-  src->BeginCPUAccess(false);
-  src->EndCPUAccess(false);
+  // src->BeginCPUAccess(false);
+  // src->EndCPUAccess(false);
 
   int ret;
   if (hide)
@@ -471,8 +471,8 @@ int rga_blit(std::shared_ptr<ImageBuffer> src, std::shared_ptr<ImageBuffer> dst,
   }
 
   // invalidate cache, 2688x1520 NV12 cost  1072us, 1080P cost 779us
-  dst->BeginCPUAccess(true);
-  dst->EndCPUAccess(true);
+  // dst->BeginCPUAccess(true);
+  // dst->EndCPUAccess(true);
 
   if (region_luma && region_luma->region_num > 0) {
     int x, y, w, h;
