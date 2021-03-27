@@ -110,6 +110,7 @@ typedef enum rkMOD_ID_E {
   RK_ID_H265E,
   RK_ID_VO,
   RK_ID_VI,
+  RK_ID_VP,
   RK_ID_AIO,
   RK_ID_AI,
   RK_ID_AO,
@@ -317,6 +318,21 @@ enum {
   RK_ERR_MUXER_ILLEGAL_PARAM,
   RK_ERR_MUXER_NOTREADY,
   RK_ERR_MUXER_NOTSUPPORT,
+
+  /***********************************
+   * VideoProcess error types
+   **********************************/
+  /* invlalid channel ID */
+  RK_ERR_VP_INVALID_CHNID = 150,
+  /* system is busy*/
+  RK_ERR_VP_BUSY,
+  /* channel exists */
+  RK_ERR_VP_EXIST,
+  RK_ERR_VP_NOT_CONFIG,
+  RK_ERR_VP_TIMEOUT,
+  RK_ERR_VP_BUF_EMPTY,
+  RK_ERR_VP_ILLEGAL_PARAM,
+  RK_ERR_VP_NOTREADY,
 
   RK_ERR_BUIT,
 };

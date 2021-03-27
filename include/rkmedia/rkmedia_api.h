@@ -26,6 +26,7 @@ extern "C" {
 
 // Platform resource number configuration
 #define VI_MAX_CHN_NUM 8
+#define VP_MAX_CHN_NUM 8
 #define VENC_MAX_CHN_NUM 16
 #define AI_MAX_CHN_NUM 8
 #define AO_MAX_CHN_NUM 8
@@ -39,6 +40,8 @@ extern "C" {
 
 typedef RK_S32 VI_PIPE;
 typedef RK_S32 VI_CHN;
+typedef RK_S32 VP_PIPE;
+typedef RK_S32 VP_CHN;
 typedef RK_S32 VENC_CHN;
 typedef RK_S32 VDEC_CHN;
 typedef RK_S32 AI_CHN;
@@ -97,8 +100,9 @@ _CAPI MEDIA_BUFFER RK_MPI_SYS_GetMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID,
                                              RK_S32 s32MilliSec);
 _CAPI RK_S32 RK_MPI_SYS_SetFrameRate(MOD_ID_E enModID, RK_S32 s32ChnID,
                                      MPP_FPS_ATTR_S *pstFpsAttr);
-_CAPI RK_S32 RK_MPI_SYS_StartRecvFrame(MOD_ID_E enModID, RK_S32 s32ChnID,
-                                       const MPP_RECV_PIC_PARAM_S *pstRecvParam);
+_CAPI RK_S32
+RK_MPI_SYS_StartRecvFrame(MOD_ID_E enModID, RK_S32 s32ChnID,
+                          const MPP_RECV_PIC_PARAM_S *pstRecvParam);
 _CAPI RK_S32 RK_MPI_LOG_SetLevelConf(LOG_LEVEL_CONF_S *pstConf);
 _CAPI RK_S32 RK_MPI_LOG_GetLevelConf(LOG_LEVEL_CONF_S *pstConf);
 
@@ -335,6 +339,14 @@ _CAPI RK_S32 RK_MPI_MUXER_StreamStart(MUXER_CHN VmChn);
 _CAPI RK_S32 RK_MPI_MUXER_StreamStop(MUXER_CHN VmChn);
 _CAPI RK_S32 RK_MPI_MUXER_ManualSplit(MUXER_CHN VmChn,
                                       MUXER_MANUAL_SPLIT_ATTR_S *pstSplitAttr);
+
+/********************************************************************
+ * Vp api
+ ********************************************************************/
+_CAPI RK_S32 RK_MPI_VP_SetChnAttr(VP_PIPE VpPipe, VP_CHN VpChn,
+                                  const VP_CHN_ATTR_S *pstChnAttr);
+_CAPI RK_S32 RK_MPI_VP_EnableChn(VP_PIPE VpPipe, VP_CHN VpChn);
+_CAPI RK_S32 RK_MPI_VP_DisableChn(VP_PIPE VpPipe, VP_CHN VpChn);
 
 #ifdef __cplusplus
 }

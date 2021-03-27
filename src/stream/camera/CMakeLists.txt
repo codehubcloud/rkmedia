@@ -54,8 +54,16 @@ if(V4L2_OUTPUT OR V4L2_CAPTURE)
         ${MINI_MEDIA_STREAM_V4L2_SOURCE_FILES}
         stream/camera/v4l2_capture_stream.cc)
     endif()
-  endif()
 
+    set(EASY_MEDIA_STREAM_V4L2_SOURCE_FILES
+        ${EASY_MEDIA_STREAM_V4L2_SOURCE_FILES}
+        stream/camera/v4l2_output_stream.cc)
+    if(COMPILES_MINIMEDIA)
+      set(MINI_MEDIA_STREAM_V4L2_SOURCE_FILES
+        ${MINI_MEDIA_STREAM_V4L2_SOURCE_FILES}
+        stream/camera/v4l2_output_stream.cc)
+    endif()
+  endif()
 endif()
 
 set(EASY_MEDIA_STREAM_SOURCE_FILES

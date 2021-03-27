@@ -56,6 +56,10 @@ typedef struct _RkmediaVIAttr {
   VI_CHN_ATTR_S attr;
 } RkmediaVIAttr;
 
+typedef struct _RkmediaVPAttr {
+  VP_CHN_ATTR_S attr;
+} RkmediaVPAttr;
+
 typedef struct _RkmediaAIAttr {
   AI_CHN_ATTR_S attr;
 } RkmediaAIAttr;
@@ -102,6 +106,7 @@ typedef struct _RkmediaChannel {
 
   union {
     RkmediaVIAttr vi_attr;
+    RkmediaVPAttr vp_attr;
     RkmediaVencAttr venc_attr;
     RkmediaAIAttr ai_attr;
     RkmediaAOAttr ao_attr;
@@ -142,6 +147,9 @@ typedef struct _RkmediaChannel {
 
 RkmediaChannel g_vi_chns[VI_MAX_CHN_NUM];
 std::mutex g_vi_mtx;
+
+RkmediaChannel g_vp_chns[VP_MAX_CHN_NUM];
+std::mutex g_vp_mtx;
 
 RkmediaChannel g_venc_chns[VENC_MAX_CHN_NUM];
 std::mutex g_venc_mtx;
@@ -329,6 +337,7 @@ RK_S32 RK_MPI_SYS_Init() {
   LOG_INIT();
 
   Reset_Channel_Table(g_vi_chns, VI_MAX_CHN_NUM, RK_ID_VI);
+  Reset_Channel_Table(g_vp_chns, VP_MAX_CHN_NUM, RK_ID_VP);
   Reset_Channel_Table(g_venc_chns, VENC_MAX_CHN_NUM, RK_ID_VENC);
   Reset_Channel_Table(g_ai_chns, AI_MAX_CHN_NUM, RK_ID_AI);
   Reset_Channel_Table(g_aenc_chns, AENC_MAX_CHN_NUM, RK_ID_AENC);
@@ -379,6 +388,10 @@ RK_VOID RK_MPI_SYS_DumpChn(MOD_ID_E enModId) {
   case RK_ID_VI:
     u16ChnMaxCnt = VI_MAX_CHN_NUM;
     pChns = g_vi_chns;
+    break;
+  case RK_ID_VP:
+    u16ChnMaxCnt = VP_MAX_CHN_NUM;
+    pChns = g_vp_chns;
     break;
   case RK_ID_VENC:
     u16ChnMaxCnt = VENC_MAX_CHN_NUM;
@@ -513,6 +526,11 @@ RK_S32 RK_MPI_SYS_Bind(const MPP_CHN_S *pstSrcChn,
     sink = g_vo_chns[pstDestChn->s32ChnId].rkmedia_flow;
     dst_chn = &g_vo_chns[pstDestChn->s32ChnId];
     dst_mutex = &g_vo_mtx;
+    break;
+  case RK_ID_VP:
+    sink = g_vp_chns[pstDestChn->s32ChnId].rkmedia_flow;
+    dst_chn = &g_vp_chns[pstDestChn->s32ChnId];
+    dst_mutex = &g_vp_mtx;
     break;
   case RK_ID_VDEC:
     sink = g_vdec_chns[pstDestChn->s32ChnId].rkmedia_flow;
@@ -714,6 +732,11 @@ RK_S32 RK_MPI_SYS_UnBind(const MPP_CHN_S *pstSrcChn,
     dst_chn = &g_vo_chns[pstDestChn->s32ChnId];
     dst_mutex = &g_vo_mtx;
     break;
+  case RK_ID_VP:
+    sink = g_vp_chns[pstDestChn->s32ChnId].rkmedia_flow;
+    dst_chn = &g_vp_chns[pstDestChn->s32ChnId];
+    dst_mutex = &g_vp_mtx;
+    break;
   case RK_ID_VDEC:
     sink = g_vdec_chns[pstDestChn->s32ChnId].rkmedia_flow;
     dst_chn = &g_vdec_chns[pstDestChn->s32ChnId];
@@ -804,6 +827,7 @@ static MB_TYPE_E GetBufferType(RkmediaChannel *target_chn) {
 
   switch (target_chn->mode_id) {
   case RK_ID_VI:
+  case RK_ID_VP:
   case RK_ID_RGA:
   case RK_ID_VDEC:
   case RK_ID_VMIX:
@@ -1497,6 +1521,12 @@ RK_S32 RK_MPI_SYS_SendMediaBuffer(MOD_ID_E enModID, RK_S32 s32ChnID,
       return -RK_ERR_SYS_ILLEGAL_PARAM;
     target_chn = &g_vo_chns[s32ChnID];
     target_mutex = &g_vo_mtx;
+    break;
+  case RK_ID_VP:
+    if (s32ChnID < 0 || s32ChnID > VP_MAX_CHN_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_vp_chns[s32ChnID];
+    target_mutex = &g_vp_mtx;
     break;
   case RK_ID_VDEC:
     if (s32ChnID < 0 || s32ChnID > VDEC_MAX_CHN_NUM)
@@ -7182,6 +7212,140 @@ RK_S32 RK_MPI_VMIX_RGN_SetCover(VMIX_DEV VmDev, VMIX_CHN VmChn,
   }
 
   g_vmix_dev[VmDev].VmMtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
+/********************************************************************
+ * Vp api
+ ********************************************************************/
+RK_S32 RK_MPI_VP_SetChnAttr(VP_PIPE VpPipe, VP_CHN VpChn,
+                            const VP_CHN_ATTR_S *pstChnAttr) {
+  if ((VpPipe < 0) || (VpChn < 0) || (VpChn > VP_MAX_CHN_NUM))
+    return -RK_ERR_VP_INVALID_CHNID;
+
+  if (!pstChnAttr || !pstChnAttr->pcVideoNode)
+    return -RK_ERR_VP_ILLEGAL_PARAM;
+
+  g_vp_mtx.lock();
+  if (g_vp_chns[VpChn].status != CHN_STATUS_CLOSED) {
+    g_vp_mtx.unlock();
+    return -RK_ERR_VP_BUSY;
+  }
+
+  memcpy(&g_vp_chns[VpChn].vp_attr.attr, pstChnAttr, sizeof(VP_CHN_ATTR_S));
+  g_vp_chns[VpChn].status = CHN_STATUS_READY;
+  g_vp_mtx.unlock();
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_VP_EnableChn(VP_PIPE VpPipe, VP_CHN VpChn) {
+  if ((VpPipe < 0) || (VpChn < 0) || (VpChn > VP_MAX_CHN_NUM))
+    return -RK_ERR_VP_INVALID_CHNID;
+
+  g_vp_mtx.lock();
+  if (g_vp_chns[VpChn].status != CHN_STATUS_READY) {
+    g_vp_mtx.unlock();
+    return (g_vp_chns[VpChn].status > CHN_STATUS_READY) ? -RK_ERR_VP_EXIST
+                                                        : -RK_ERR_VP_NOT_CONFIG;
+  }
+
+  RKMEDIA_LOGI("%s: Enable VP[%d:%d]:%s, %dx%d Start...\n", __func__, VpPipe,
+               VpChn, g_vp_chns[VpChn].vp_attr.attr.pcVideoNode,
+               g_vp_chns[VpChn].vp_attr.attr.u32Width,
+               g_vp_chns[VpChn].vp_attr.attr.u32Height);
+
+  // Writing yuv to camera
+  std::string flow_name = "output_stream";
+  std::string flow_param;
+  PARAM_STRING_APPEND(flow_param, KEY_NAME, "v4l2_output_stream");
+  std::string stream_param;
+  PARAM_STRING_APPEND_TO(stream_param, KEY_CAMERA_ID, VpPipe);
+  PARAM_STRING_APPEND(stream_param, KEY_DEVICE,
+                      g_vp_chns[VpChn].vp_attr.attr.pcVideoNode);
+  PARAM_STRING_APPEND(stream_param, KEY_V4L2_CAP_TYPE,
+                      KEY_V4L2_C_TYPE(VIDEO_OUTPUT));
+  RK_U8 u8DbgFlag = 0;
+  if (u8DbgFlag) {
+    PARAM_STRING_APPEND_TO(stream_param, KEY_USE_LIBV4L2, 0);
+    PARAM_STRING_APPEND(stream_param, KEY_V4L2_MEM_TYPE,
+                        KEY_V4L2_M_TYPE(MEMORY_DMABUF));
+  } else {
+    PARAM_STRING_APPEND_TO(stream_param, KEY_USE_LIBV4L2, 1);
+    if (g_vp_chns[VpChn].vp_attr.attr.enBufType == VP_CHN_BUF_TYPE_MMAP) {
+      PARAM_STRING_APPEND(stream_param, KEY_V4L2_MEM_TYPE,
+                          KEY_V4L2_M_TYPE(MEMORY_MMAP));
+    } else {
+      PARAM_STRING_APPEND(stream_param, KEY_V4L2_MEM_TYPE,
+                          KEY_V4L2_M_TYPE(MEMORY_DMABUF));
+    }
+  }
+
+  PARAM_STRING_APPEND_TO(stream_param, KEY_FRAMES,
+                         g_vp_chns[VpChn].vp_attr.attr.u32BufCnt);
+  PARAM_STRING_APPEND(
+      stream_param, KEY_INPUTDATATYPE,
+      ImageTypeToString(g_vp_chns[VpChn].vp_attr.attr.enPixFmt));
+  PARAM_STRING_APPEND_TO(stream_param, KEY_BUFFER_WIDTH,
+                         g_vp_chns[VpChn].vp_attr.attr.u32Width);
+  PARAM_STRING_APPEND_TO(stream_param, KEY_BUFFER_HEIGHT,
+                         g_vp_chns[VpChn].vp_attr.attr.u32Height);
+  flow_param = easymedia::JoinFlowParam(flow_param, 1, stream_param);
+  RKMEDIA_LOGD("#VP: v4l2 output flow param:\n%s\n", flow_param.c_str());
+  RK_S8 s8RetryCnt = 3;
+  while (s8RetryCnt > 0) {
+    g_vp_chns[VpChn].rkmedia_flow = easymedia::REFLECTOR(
+        Flow)::Create<easymedia::Flow>(flow_name.c_str(), flow_param.c_str());
+    if (g_vp_chns[VpChn].rkmedia_flow)
+      break; // Stop while
+    RKMEDIA_LOGW(
+        "VP[%d]:\"%s\" buffer may be occupied by other modules or apps, "
+        "try again...\n",
+        VpChn, g_vp_chns[VpChn].vp_attr.attr.pcVideoNode);
+    s8RetryCnt--;
+    msleep(50);
+  }
+
+  if (!g_vp_chns[VpChn].rkmedia_flow) {
+    g_vp_mtx.unlock();
+    return -RK_ERR_VP_BUSY;
+  }
+
+  g_vp_chns[VpChn].status = CHN_STATUS_OPEN;
+
+  g_vp_mtx.unlock();
+  RKMEDIA_LOGI("%s: Enable VP[%d:%d]:%s, %dx%d End...\n", __func__, VpPipe,
+               VpChn, g_vp_chns[VpChn].vp_attr.attr.pcVideoNode,
+               g_vp_chns[VpChn].vp_attr.attr.u32Width,
+               g_vp_chns[VpChn].vp_attr.attr.u32Height);
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_VP_DisableChn(VP_PIPE VpPipe, VP_CHN VpChn) {
+  if ((VpPipe < 0) || (VpChn < 0) || (VpChn > VP_MAX_CHN_NUM))
+    return -RK_ERR_SYS_ILLEGAL_PARAM;
+
+  g_vp_mtx.lock();
+  if (g_vp_chns[VpChn].status == CHN_STATUS_BIND) {
+    g_vp_mtx.unlock();
+    return -RK_ERR_SYS_NOT_PERM;
+  }
+
+  RKMEDIA_LOGI("%s: Disable VP[%d:%d]:%s, %dx%d Start...\n", __func__, VpPipe,
+               VpChn, g_vp_chns[VpChn].vp_attr.attr.pcVideoNode,
+               g_vp_chns[VpChn].vp_attr.attr.u32Width,
+               g_vp_chns[VpChn].vp_attr.attr.u32Height);
+  g_vp_chns[VpChn].status = CHN_STATUS_CLOSED;
+  // VP flow Should be released last
+  g_vp_chns[VpChn].rkmedia_flow.reset();
+  g_vp_mtx.unlock();
+
+  RKMEDIA_LOGI("%s: Disable VP[%d:%d]:%s, %dx%d End...\n", __func__, VpPipe,
+               VpChn, g_vp_chns[VpChn].vp_attr.attr.pcVideoNode,
+               g_vp_chns[VpChn].vp_attr.attr.u32Width,
+               g_vp_chns[VpChn].vp_attr.attr.u32Height);
 
   return RK_ERR_SYS_OK;
 }
