@@ -279,12 +279,13 @@ int main(int argc, char *argv[]) {
     return -1;
   }
 
+
   RK_MPI_VENC_RGN_Init(0, NULL);
 
   BITMAP_S BitMap;
   BitMap.enPixelFormat = PIXEL_FORMAT_ARGB_8888;
   BitMap.u32Width = 64;
-  BitMap.u32Height = 256;
+  BitMap.u32Height = 64;
   BitMap.pData = malloc(BitMap.u32Width * 4 * BitMap.u32Height);
   RK_U8 *ColorData = (RK_U8 *)BitMap.pData;
   RK_U16 ColorBlockSize = BitMap.u32Height * BitMap.u32Width;
@@ -303,7 +304,7 @@ int main(int argc, char *argv[]) {
   RngInfo.u32PosX = 0;
   RngInfo.u32PosY = 0;
   RngInfo.u32Width = 64;
-  RngInfo.u32Height = 256;
+  RngInfo.u32Height = 64;
   RngInfo.u8Enable = 1;
   RngInfo.u8Inverse = 0;
   RK_MPI_VENC_RGN_SetBitMap(0, &RngInfo, &BitMap);
@@ -331,7 +332,21 @@ int main(int argc, char *argv[]) {
     stJpegParam.u32Qfactor = qfactor;
     RK_MPI_VENC_SetJpegParam(0, &stJpegParam);
 
+    VENC_CHN_PARAM_S venc_chn_param;
+    memset(&venc_chn_param, 0, sizeof(venc_chn_param));
+    venc_chn_param.stCropCfg.bEnable = 1;
+    venc_chn_param.stCropCfg.stRect.s32X = qfactor;
+    venc_chn_param.stCropCfg.stRect.s32Y = qfactor;
+    venc_chn_param.stCropCfg.stRect.u32Width = 200 + qfactor;
+    venc_chn_param.stCropCfg.stRect.u32Height = 200 + qfactor;
+    ret = RK_MPI_VENC_SetChnParam(0, &venc_chn_param);
+    if (ret) {
+      printf("Set Venc Channel failed! ret=%d\n", ret);
+      return -1;
+    }
+
     stRecvParam.s32RecvPicNum = 1;
+
     ret = RK_MPI_VENC_StartRecvFrame(0, &stRecvParam);
     if (ret) {
       printf("RK_MPI_VENC_StartRecvFrame failed!\n");
