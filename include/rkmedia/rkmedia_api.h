@@ -144,6 +144,10 @@ _CAPI RK_S32 RK_MPI_VENC_GetVencChnAttr(VENC_CHN VencChn,
                                         VENC_CHN_ATTR_S *stVencChnAttr);
 _CAPI RK_S32 RK_MPI_VENC_SetVencChnAttr(VENC_CHN VencChn,
                                         VENC_CHN_ATTR_S *stVencChnAttr);
+_CAPI RK_S32 RK_MPI_VENC_GetChnParam(VENC_CHN VencChn,
+                                        VENC_CHN_PARAM_S *stVencChnParam);
+_CAPI RK_S32 RK_MPI_VENC_SetChnParam(VENC_CHN VencChn,
+                                        VENC_CHN_PARAM_S *stVencChnParam);
 _CAPI RK_S32 RK_MPI_VENC_GetRcParam(VENC_CHN VencChn,
                                     VENC_RC_PARAM_S *pstRcParam);
 _CAPI RK_S32 RK_MPI_VENC_SetRcParam(VENC_CHN VencChn,

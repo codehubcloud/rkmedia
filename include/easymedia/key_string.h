@@ -28,6 +28,12 @@
 #define KEY_BUFFER_VIR_HEIGHT "virtual_height"
 #define KEY_CODECTYPE "codec_type"
 
+// rect info
+#define KEY_RECT_X "rect_x"
+#define KEY_RECT_Y "rect_y"
+#define KEY_RECT_W "rect_w"
+#define KEY_RECT_H "rect_h"
+
 // (src_left, src_top, src_width, src_height)->(dst_left, dst_top, dst_width,
 // dst_height)
 #define KEY_RIGHT_DIRECTION "->"

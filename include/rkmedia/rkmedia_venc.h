@@ -210,6 +210,28 @@ typedef struct rkVENC_CHN_ATTR_S {
   VENC_GOP_ATTR_S stGopAttr; // the attribute of gop
 } VENC_CHN_ATTR_S;
 
+/* the crop info of the venc channel*/
+typedef struct rkVENC_CROP_INFO_S {
+  RK_BOOL bEnable;
+  RECT_S stRect;
+} VENC_CROP_INFO_S;
+
+/* the frame rate info of the venc channel*/
+typedef struct rkVENC_FRAME_RATE_S {
+  RK_S32 s32SrcFrmRate;
+  RK_S32 s32DstFrmRate;
+} VENC_FRAME_RATE_S;
+
+/* the parameter of the venc channel*/
+typedef struct rkVENC_CHN_PARAM_S {
+  RK_BOOL bColor2Grey;   //TODO
+  RK_U32 u32Priority;    //TODO
+  RK_U32 u32MaxStrmCnt;  //TODO
+  RK_U32 u32PollWakeUpFrmCnt; //TODO
+  VENC_CROP_INFO_S stCropCfg;
+  VENC_FRAME_RATE_S stFrameRate; //TODO
+} VENC_CHN_PARAM_S;
+
 /* The param of H264e cbr*/
 typedef struct rkVENC_PARAM_H264_S {
   RK_U32 u32StepQp;

@@ -166,6 +166,8 @@ int MPPEncoder::PrepareMppFrame(const std::shared_ptr<MediaBuffer> &input,
   mpp_frame_set_dts(frame, hw_buffer->GetUSTimeStamp());
   mpp_frame_set_width(frame, hw_buffer->GetWidth());
   mpp_frame_set_height(frame, hw_buffer->GetHeight());
+  mpp_frame_set_offset_x(frame, this->GetConfig().img_cfg.rect_info.x);
+  mpp_frame_set_offset_y(frame, this->GetConfig().img_cfg.rect_info.y);
   mpp_frame_set_fmt(frame, ConvertToMppPixFmt(fmt));
 
   if (fmt == PIX_FMT_YUYV422 || fmt == PIX_FMT_UYVY422)

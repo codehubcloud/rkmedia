@@ -177,6 +177,7 @@ bool MPPMJPEGConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
   // for jpeg/mjpeg common.
   ImageConfig img_cfg;
   ImageInfo img_info;
+  ImageRect rect_info;
   // for mjpeg.
   VideoConfig vid_cfg;
   int bps_max = 0, bps_min = 0, bps_target = 0;
@@ -195,12 +196,14 @@ bool MPPMJPEGConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
     vid_cfg = cfg.vid_cfg;
     img_cfg = cfg.img_cfg;
     img_info = cfg.img_cfg.image_info;
+    rect_info = cfg.img_cfg.rect_info;
     ENCODER_CFG_CHECK(img_cfg.qfactor, 1, 99, 70, "qfactor");
   } else if (cfg.type == Type::Video) {
     RKMEDIA_LOGI("MPP Encoder[JPEG]: config for MJPEG...\n");
     vid_cfg = cfg.vid_cfg;
     img_cfg = vid_cfg.image_cfg;
     img_info = cfg.img_cfg.image_info;
+    rect_info = cfg.img_cfg.rect_info;
 
     // Encoder param check.
     ENCODER_CFG_CHECK(vid_cfg.frame_rate, 1, 60, ENCODER_CFG_INVALID, "fpsNum");
@@ -288,8 +291,8 @@ bool MPPMJPEGConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
     line_size *= 2;
 
   // precfg set.
-  ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:width", img_info.width);
-  ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:height", img_info.height);
+  ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:width", rect_info.w);
+  ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:height", rect_info.h);
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:hor_stride", line_size);
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:ver_stride", img_info.vir_height);
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:format", pic_type);
@@ -492,8 +495,8 @@ bool MPPMJPEGConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
                  "vheight = %d.\n",
                  vid_cfg->width, vid_cfg->height, vid_cfg->vir_width,
                  vid_cfg->vir_height);
-    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:width", vid_cfg->width);
-    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:height", vid_cfg->height);
+    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:width", vid_cfg->w);
+    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:height", vid_cfg->h);
     ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:hor_stride", vid_cfg->vir_width);
     ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:ver_stride", vid_cfg->vir_height);
     ret = mpp_enc.EncodeControl(MPP_ENC_SET_CFG, enc_cfg);
@@ -506,6 +509,10 @@ bool MPPMJPEGConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
     iconfig.image_info.height = vid_cfg->height;
     iconfig.image_info.vir_width = vid_cfg->vir_width;
     iconfig.image_info.vir_height = vid_cfg->vir_height;
+    iconfig.rect_info.x = vid_cfg->x;
+    iconfig.rect_info.y = vid_cfg->y;
+    iconfig.rect_info.w = vid_cfg->w;
+    iconfig.rect_info.h = vid_cfg->h;
   } else if (change & VideoEncoder::kRotationChange) {
     // unsupport return
     RKMEDIA_LOGE("MPP Encoder[JPEG]: Unsupport set rotation dynamically\n");
@@ -639,10 +646,11 @@ bool MPPCommonConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
   VideoConfig vconfig = cfg.vid_cfg;
   ImageConfig &img_cfg = vconfig.image_cfg;
   ImageInfo &image_info = cfg.img_cfg.image_info;
+  ImageRect &rect_info = cfg.img_cfg.rect_info;
   MppPollType timeout = MPP_POLL_BLOCK;
   MppFrameFormat pic_type = ConvertToMppPixFmt(image_info.pix_fmt);
-  int ret = 0;
 
+  int ret = 0;
   if (!enc_cfg) {
     RKMEDIA_LOGE("MPP Encoder: mpp enc cfg is null!\n");
     return false;
@@ -820,8 +828,8 @@ bool MPPCommonConfig::InitConfig(MPPEncoder &mpp_enc, MediaConfig &cfg) {
   }
 
   // precfg set.
-  ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:width", image_info.width);
-  ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:height", image_info.height);
+  ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:width", rect_info.w);
+  ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:height", rect_info.h);
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:hor_stride", line_size);
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:ver_stride", image_info.vir_height);
   ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:format", pic_type);
@@ -1557,8 +1565,8 @@ bool MPPCommonConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
         "MPP Encoder: width = %d, height = %d, vwidth = %d, vheight = %d.\n",
         vid_cfg->width, vid_cfg->height, vid_cfg->vir_width,
         vid_cfg->vir_height);
-    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:width", vid_cfg->width);
-    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:height", vid_cfg->height);
+    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:width", vid_cfg->w);
+    ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:height", vid_cfg->h);
     ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:hor_stride", vid_cfg->vir_width);
     ret |= mpp_enc_cfg_set_s32(enc_cfg, "prep:ver_stride", vid_cfg->vir_height);
     ret = mpp_enc.EncodeControl(MPP_ENC_SET_CFG, enc_cfg);
@@ -1570,6 +1578,10 @@ bool MPPCommonConfig::CheckConfigChange(MPPEncoder &mpp_enc, uint32_t change,
     iconfig.image_info.height = vid_cfg->height;
     iconfig.image_info.vir_width = vid_cfg->vir_width;
     iconfig.image_info.vir_height = vid_cfg->vir_height;
+    iconfig.rect_info.x = vid_cfg->x;
+    iconfig.rect_info.y = vid_cfg->y;
+    iconfig.rect_info.w = vid_cfg->w;
+    iconfig.rect_info.h = vid_cfg->h;
   } else if (change & VideoEncoder::kRotationChange) {
     if (val->GetSize() < sizeof(int)) {
       RKMEDIA_LOGE("MPP Encoder: Incomplete Rotation params\n");

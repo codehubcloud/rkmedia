@@ -12,6 +12,7 @@
 
 typedef struct {
   ImageInfo image_info;
+  ImageRect rect_info;
   CodecType codec_type;
   // for jpeg only
   int qfactor; // 1-99: higher value => higher quality
@@ -158,6 +159,10 @@ typedef struct {
   int height;
   int vir_width;
   int vir_height;
+  int x;         //rect x;
+  int y;         //rect y;
+  int w;         //rect w;
+  int h;         //rect h;
 } VideoResolutionCfg;
 
 typedef enum EncSuperFrmMode_ {
