@@ -2827,7 +2827,7 @@ RK_S32 RK_MPI_VENC_CreateChn(VENC_CHN VeChn, VENC_CHN_ATTR_S *stVencChnAttr) {
     RK_S32 ret;
     if ((stVencChnAttr->stVencAttr.imageType == IMAGE_TYPE_FBC0) ||
         (stVencChnAttr->stVencAttr.imageType == IMAGE_TYPE_FBC2) ||
-        // (stVencChnAttr->stVencAttr.enRotation != VENC_ROTATION_0) ||
+        (stVencChnAttr->stVencAttr.imageType == IMAGE_TYPE_NV16) ||
         ((stVencChnAttr->stVencAttr.stAttrJpege.u32ZoomWidth) &&
          (stVencChnAttr->stVencAttr.stAttrJpege.u32ZoomWidth !=
           stVencChnAttr->stVencAttr.u32PicWidth))) {
