@@ -15,7 +15,7 @@
 extern "C" {
 #endif
 
-#define MAX_FAKE_FRAMES_NUM 10
+#define MAX_FAKE_FRAMES_NUM 5
 
 #define RKISP_CMD_GET_SHARED_BUF                                               \
   _IOR('V', BASE_VIDIOC_PRIVATE + 2, struct rkisp_thunderboot_resmem)

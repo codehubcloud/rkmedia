@@ -109,7 +109,7 @@ bool parse_mcu_rkraws(const char *subdev, struct mcu_rkaiq_rkraw *mcu_rkraws) {
   uint8_t *p = (uint8_t *)mem_vir_addr;
   p = p + sizeof(struct rkisp_fastboot_resmem_head);
   int icnt = 0;
-  while (icnt < 10) {
+  while (icnt < MAX_FAKE_FRAMES_NUM) {
     head1 = *((unsigned short *)p);
     printf(">>>>>>>>>>>>>>header=0x%x\n", head1);
     switch (head1) {
@@ -202,13 +202,13 @@ bool free_rkisp_reserve_mem(const char *subdev) {
 }
 
 void alloc_rkraws(uint8_t **rkraws) {
-  for (int i = 0; i < 10; i++) {
+  for (int i = 0; i < MAX_FAKE_FRAMES_NUM; i++) {
     rkraws[i] = malloc(2048);
   }
 }
 
 void free_rkraws(uint8_t **rkraws) {
-  for (int i = 0; i < 10; i++) {
+  for (int i = 0; i < MAX_FAKE_FRAMES_NUM; i++) {
     if (rkraws[i])
       free(rkraws[i]);
   }
@@ -280,7 +280,7 @@ void make_rkraws(struct mcu_rkaiq_rkraw *mcu_rkraws, uint8_t **rkraws) {
   struct _raw_format format;
   struct _frame_info frame_info;
   uint16_t tag;
-  for (int i = 0; i < 10; i++) {
+  for (int i = 0; i < MAX_FAKE_FRAMES_NUM; i++) {
     uint8_t *ptr = rkraws[i];
     tag = 0xff00;
     memcpy(ptr, &tag, 2);

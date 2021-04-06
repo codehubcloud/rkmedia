@@ -20,7 +20,7 @@ static bool g_yuv_enable = false;
 static bool g_vop_enable = true;
 static bool g_free_mem = false;
 static uint8_t g_dump_num = 0;
-static uint8_t *rkraws[10];
+static uint8_t *rkraws[MAX_FAKE_FRAMES_NUM];
 static void sigterm_handler(int sig) {
   fprintf(stderr, "signal %d\n", sig);
   quit = true;
@@ -404,7 +404,7 @@ int main(int argc, char *argv[]) {
           printf(">>>>>>>>> enqueue raw file\n");
         } else if (g_subdev_node) {
           rk_aiq_uapi_sysctl_enqueueRkRawBuf(g_aiq_ctx,
-                                            (void *)rkraws[(index_raw % 10)], false);
+                                            (void *)rkraws[(index_raw % MAX_FAKE_FRAMES_NUM)], false);
           printf(">>>>>>>>> enqueue raw fd\n");
         }
         usleep(1000*1000);
@@ -425,7 +425,7 @@ int main(int argc, char *argv[]) {
       printf(">>>>>>>>> enqueue raw file\n");
     } else if (g_subdev_node) {
       rk_aiq_uapi_sysctl_enqueueRkRawBuf(g_aiq_ctx,
-                                         (void *)rkraws[(index_raw % 10)], false);
+                                         (void *)rkraws[(index_raw % MAX_FAKE_FRAMES_NUM)], false);
       printf(">>>>>>>>> enqueue raw fd\n");
     }
 #endif
