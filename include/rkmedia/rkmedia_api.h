@@ -105,6 +105,8 @@ _CAPI RK_S32 RK_MPI_LOG_GetLevelConf(LOG_LEVEL_CONF_S *pstConf);
  ********************************************************************/
 _CAPI RK_S32 RK_MPI_VI_SetChnAttr(VI_PIPE ViPipe, VI_CHN ViChn,
                                   const VI_CHN_ATTR_S *pstChnAttr);
+_CAPI RK_S32 RK_MPI_VI_GetChnAttr(VI_PIPE ViPipe, VI_CHN ViChn,
+                                  VI_CHN_ATTR_S *pstChnAttr);
 _CAPI RK_S32 RK_MPI_VI_EnableChn(VI_PIPE ViPipe, VI_CHN ViChn);
 _CAPI RK_S32 RK_MPI_VI_DisableChn(VI_PIPE ViPipe, VI_CHN ViChn);
 _CAPI RK_S32 RK_MPI_VI_StartRegionLuma(VI_CHN ViChn);

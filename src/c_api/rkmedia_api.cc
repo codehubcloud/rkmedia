@@ -1669,6 +1669,29 @@ RK_S32 RK_MPI_VI_SetChnAttr(VI_PIPE ViPipe, VI_CHN ViChn,
   return RK_ERR_SYS_OK;
 }
 
+RK_S32 RK_MPI_VI_GetChnAttr(VI_PIPE ViPipe, VI_CHN ViChn,
+                            VI_CHN_ATTR_S *pstChnAttr) {
+  if ((ViPipe < 0) || (ViChn < 0) || (ViChn > VI_MAX_CHN_NUM))
+    return -RK_ERR_VI_INVALID_CHNID;
+
+  if (!pstChnAttr) {
+    return -RK_ERR_SYS_NULL_PTR;
+  }
+
+  RK_S32 ret = RK_ERR_SYS_OK;
+  g_vi_mtx.lock();
+  do {
+    if (g_vi_chns[ViChn].status == CHN_STATUS_CLOSED) {
+      ret = -RK_ERR_SYS_NOTREADY;
+      break;
+    }
+    memcpy(pstChnAttr, &g_vi_chns[ViChn].vi_attr.attr, sizeof(VI_CHN_ATTR_S));
+  } while (0);
+  g_vi_mtx.unlock();
+
+  return ret;
+}
+
 RK_S32 RK_MPI_VI_EnableChn(VI_PIPE ViPipe, VI_CHN ViChn) {
   if ((ViPipe < 0) || (ViChn < 0) || (ViChn > VI_MAX_CHN_NUM))
     return -RK_ERR_VI_INVALID_CHNID;
