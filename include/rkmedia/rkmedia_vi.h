@@ -33,6 +33,26 @@ typedef struct rkVI_CHN_ATTR_S {
   VI_CHN_WORK_MODE enWorkMode;
 } VI_CHN_ATTR_S;
 
+typedef enum rkVP_CHN_WORK_MODE {
+  VP_WORK_MODE_NORMAL = 0,
+  VP_WORK_MODE_BUTT
+} VP_CHN_WORK_MODE;
+
+typedef enum rkVP_CHN_BUF_TYPE {
+  VP_CHN_BUF_TYPE_DMA = 0, // Default
+  VP_CHN_BUF_TYPE_MMAP,
+} VP_CHN_BUF_TYPE;
+
+typedef struct rkVP_CHN_ATTR_S {
+  const RK_CHAR *pcVideoNode;
+  RK_U32 u32Width;
+  RK_U32 u32Height;
+  IMAGE_TYPE_E enPixFmt;
+  RK_U32 u32BufCnt;          // VP output video buffer cnt.
+  VP_CHN_BUF_TYPE enBufType; // VP output video buffer type.
+  VP_CHN_WORK_MODE enWorkMode;
+} VP_CHN_ATTR_S;
+
 typedef struct rkVIDEO_REGION_INFO_S {
   RK_U32 u32RegionNum; /* count of the region */
   RECT_S *pstRegion;   /* region attribute */

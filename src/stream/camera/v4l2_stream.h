@@ -93,6 +93,7 @@ protected:
   int fd; // just for convenience
   // static sub_device_controller;
   enum v4l2_buf_type capture_type;
+  enum v4l2_buf_type output_type;
   int plane_cnt;
   std::shared_ptr<V4L2Context> v4l2_ctx;
   std::shared_ptr<V4L2MediaCtl> v4l2_medctl;
