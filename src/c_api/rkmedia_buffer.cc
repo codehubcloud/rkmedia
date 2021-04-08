@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include <stdlib.h>
+
 #include "rkmedia_buffer.h"
 #include "image.h"
 #include "rkmedia_buffer_impl.h"
@@ -12,6 +14,9 @@
 #undef MOD_TAG
 #endif
 #define MOD_TAG 1
+
+std::list<HANDLE_MB *> g_handle_mb;
+std::mutex g_handle_mb_mutex;
 
 void *RK_MPI_MB_GetPtr(MEDIA_BUFFER mb) {
   if (!mb)
@@ -70,6 +75,18 @@ RK_S32 RK_MPI_MB_ReleaseBuffer(MEDIA_BUFFER mb) {
     mb_impl->rkmedia_mb.reset();
 
   delete mb_impl;
+
+  g_handle_mb_mutex.lock();
+  for (auto it = g_handle_mb.begin(); it != g_handle_mb.end(); ++it) {
+    auto p = *it;
+    if (p->mb == mb) {
+      g_handle_mb.erase(it);
+      free(p);
+      break;
+    }
+  }
+  g_handle_mb_mutex.unlock();
+
   return RK_ERR_SYS_OK;
 }
 

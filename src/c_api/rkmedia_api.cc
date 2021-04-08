@@ -122,6 +122,7 @@ typedef struct _RkmediaChannel {
   std::list<MEDIA_BUFFER> buffer_list;
   // protect by g_xxx_mtx.
   CHN_OUT_CB_STATUS rkmedia_out_cb_status;
+  RK_U32 buffer_depth;
 
   // used for venc osd.
   RK_BOOL bColorTblInit;
@@ -189,6 +190,9 @@ RkmediaChannel g_muxer_chns[MUXER_MAX_CHN_NUM];
 std::mutex g_muxer_mtx;
 
 static unsigned char g_sys_init;
+
+extern std::list<HANDLE_MB *> g_handle_mb;
+extern std::mutex g_handle_mb_mutex;
 
 static inline void RkmediaPushPipFd(int fd) {
   int i = 0;
@@ -314,6 +318,7 @@ static void Reset_Channel_Table(RkmediaChannel *tbl, int cnt, MOD_ID_E mid) {
     tbl[i].bColorTblInit = RK_FALSE;
     tbl[i].bColorDichotomyEnable = RK_FALSE;
     memset(tbl[i].u32ArgbColorTbl, 0, 0);
+    tbl[i].buffer_depth = 1;
   }
 }
 
@@ -845,6 +850,19 @@ FlowOutputCallback(void *handle,
     return;
   }
 
+  RK_U32 depth = 0;
+  bool busy = false;
+  g_handle_mb_mutex.lock();
+  for (auto &p : g_handle_mb) {
+    if (handle == p->handle)
+      depth++;
+  }
+  if (depth >= target_chn->buffer_depth)
+    busy = true;
+  g_handle_mb_mutex.unlock();
+  if (busy)
+    return;
+
   MB_TYPE_E mb_type = GetBufferType(target_chn);
 
   if (target_chn->mode_id == RK_ID_VI) {
@@ -893,6 +911,18 @@ FlowOutputCallback(void *handle,
     std::string strPixFmt = PixFmtToString(rkmedia_ib->GetPixelFormat());
     mb->stImageInfo.enImgType = StringToImageType(strPixFmt);
   }
+
+  HANDLE_MB *hmb = (HANDLE_MB *)malloc(sizeof(HANDLE_MB));
+  if (hmb) {
+    hmb->handle = handle;
+    hmb->mb = mb;
+    g_handle_mb_mutex.lock();
+    g_handle_mb.push_back(hmb);
+    g_handle_mb_mutex.unlock();
+  } else {
+    RKMEDIA_LOGE("%s: No space left!\n", __func__);
+  }
+
   // RK_MPI_SYS_GetMediaBuffer and output callback function,
   // can only choose one.
   if (target_chn->out_cb)
@@ -1066,6 +1096,92 @@ RK_S32 RK_MPI_SYS_RegisterEventCb(const MPP_CHN_S *pstChn, RK_VOID *pHandle,
   target_chn->event_cb = cb;
   target_chn->event_handle = pHandle;
   flow->SetEventCallBack(target_chn, FlowEventCallback);
+
+  return RK_ERR_SYS_OK;
+}
+
+RK_S32 RK_MPI_SYS_SetMediaBufferDepth(MOD_ID_E enModID, RK_S32 s32ChnID,
+                                      RK_S32 u32Depth) {
+  RkmediaChannel *target_chn = NULL;
+  std::mutex *target_mutex = NULL;
+
+  switch (enModID) {
+  case RK_ID_VI:
+    if (s32ChnID < 0 || s32ChnID >= VI_MAX_CHN_NUM) {
+      RKMEDIA_LOGE("%s invalid VI ChnID[%d]\n", __func__, s32ChnID);
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    }
+    target_chn = &g_vi_chns[s32ChnID];
+    target_mutex = &g_vi_mtx;
+    break;
+  case RK_ID_VENC:
+    if (s32ChnID < 0 || s32ChnID >= VENC_MAX_CHN_NUM) {
+      RKMEDIA_LOGE("%s invalid AENC ChnID[%d]\n", __func__, s32ChnID);
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    }
+    target_chn = &g_venc_chns[s32ChnID];
+    target_mutex = &g_venc_mtx;
+    break;
+  case RK_ID_AI:
+    if (s32ChnID < 0 || s32ChnID >= AI_MAX_CHN_NUM) {
+      RKMEDIA_LOGE("%s invalid AI ChnID[%d]\n", __func__, s32ChnID);
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    }
+    target_chn = &g_ai_chns[s32ChnID];
+    target_mutex = &g_ai_mtx;
+    break;
+  case RK_ID_AENC:
+    if (s32ChnID < 0 || s32ChnID > AENC_MAX_CHN_NUM) {
+      RKMEDIA_LOGE("%s invalid AENC ChnID[%d]\n", __func__, s32ChnID);
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    }
+    target_chn = &g_aenc_chns[s32ChnID];
+    target_mutex = &g_aenc_mtx;
+    break;
+  case RK_ID_RGA:
+    if (s32ChnID < 0 || s32ChnID > RGA_MAX_CHN_NUM) {
+      RKMEDIA_LOGE("%s invalid RGA ChnID[%d]\n", __func__, s32ChnID);
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    }
+    target_chn = &g_rga_chns[s32ChnID];
+    target_mutex = &g_rga_mtx;
+    break;
+  case RK_ID_ADEC:
+    if (s32ChnID < 0 || s32ChnID > ADEC_MAX_CHN_NUM) {
+      RKMEDIA_LOGE("%s invalid RGA ChnID[%d]\n", __func__, s32ChnID);
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    }
+    target_chn = &g_adec_chns[s32ChnID];
+    target_mutex = &g_adec_mtx;
+    break;
+  case RK_ID_VDEC:
+    if (s32ChnID < 0 || s32ChnID > VDEC_MAX_CHN_NUM) {
+      RKMEDIA_LOGE("%s invalid RGA ChnID[%d]\n", __func__, s32ChnID);
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    }
+    target_chn = &g_vdec_chns[s32ChnID];
+    target_mutex = &g_vdec_mtx;
+    break;
+  case RK_ID_VMIX: {
+    /* VMIX ChnId used for DevId */
+    RK_S32 s32DevId = s32ChnID;
+    if (s32DevId < 0 || s32DevId > VMIX_MAX_DEV_NUM)
+      return -RK_ERR_SYS_ILLEGAL_PARAM;
+    target_chn = &g_vmix_dev[s32DevId].VmChns[0];
+    target_mutex = &g_vmix_dev[s32DevId].VmMtx;
+    break;
+  }
+  default:
+    RKMEDIA_LOGE("%s invalid modeID[%d]\n", __func__, enModID);
+    return -RK_ERR_SYS_ILLEGAL_PARAM;
+  }
+
+  if (target_chn->status < CHN_STATUS_OPEN)
+    return -RK_ERR_SYS_NOT_PERM;
+
+  target_mutex->lock();
+  target_chn->buffer_depth = u32Depth;
+  target_mutex->unlock();
 
   return RK_ERR_SYS_OK;
 }

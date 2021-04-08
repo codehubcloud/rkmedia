@@ -54,6 +54,11 @@ typedef struct rkMB_POOL_PARAM_S {
   };
 } MB_POOL_PARAM_S;
 
+typedef struct rkHANDLE_MB {
+  void *handle;
+  void *mb;
+} HANDLE_MB;
+
 _CAPI void *RK_MPI_MB_GetPtr(MEDIA_BUFFER mb);
 _CAPI int RK_MPI_MB_GetFD(MEDIA_BUFFER mb);
 _CAPI size_t RK_MPI_MB_GetSize(MEDIA_BUFFER mb);
