@@ -43,7 +43,7 @@ private:
 V4L2CaptureStream::V4L2CaptureStream(const char *param)
     : V4L2Stream(param), memory_type(V4L2_MEMORY_MMAP), data_type(IMAGE_NV12),
       pix_fmt(PIX_FMT_NONE), width(0), height(0), colorspace(-1), loop_num(2),
-      quantization(-1), started(false) {
+      quantization(V4L2_QUANTIZATION_LIM_RANGE), started(false) {
   if (device.empty())
     return;
   std::map<std::string, std::string> params;
@@ -171,7 +171,7 @@ int V4L2CaptureStream::Open() {
   fmt.fmt.pix_mp.height = height;
   fmt.fmt.pix_mp.pixelformat = GetV4L2FmtByString(data_type_str);
   fmt.fmt.pix_mp.field = V4L2_FIELD_INTERLACED;
-  fmt.fmt.pix_mp.quantization = V4L2_QUANTIZATION_FULL_RANGE;
+  fmt.fmt.pix_mp.quantization = quantization;//V4L2_QUANTIZATION_FULL_RANGE;
   if (fmt.fmt.pix.pixelformat == 0) {
     RKMEDIA_LOGE("unsupport input format : %s\n", data_type_str);
     return -1;
