@@ -5651,6 +5651,34 @@ RK_S32 RK_MPI_ALGO_MD_DestroyChn(ALGO_MD_CHN MdChn) {
   return RK_ERR_SYS_OK;
 }
 
+RK_S32 RK_MPI_ALGO_MD_SetRegions(ALGO_MD_CHN MdChn, RECT_S *stRoiRects, RK_S32 regionNum) {
+  if ((MdChn < 0) || (MdChn > ALGO_MD_MAX_CHN_NUM))
+    return -RK_ERR_ALGO_MD_INVALID_CHNID;
+
+  RK_S32 ret = RK_ERR_SYS_OK;
+  g_algo_md_mtx.lock();
+  do {
+    if (g_algo_md_chns[MdChn].status < CHN_STATUS_OPEN) {
+      ret = -RK_ERR_ALGO_MD_INVALID_CHNID;
+      break;
+    }
+    if (g_algo_md_chns[MdChn].rkmedia_flow) {
+      ImageRect *rectAttr = (ImageRect *)malloc((sizeof(ImageRect) * regionNum));
+      for (RK_S32 i = 0; i < regionNum; i++) {
+        rectAttr[i].x = (int)stRoiRects[i].s32X;
+        rectAttr[i].y = (int)stRoiRects[i].s32Y;
+        rectAttr[i].w = (int)stRoiRects[i].u32Width;
+        rectAttr[i].h = (int)stRoiRects[i].u32Height;
+      }
+      video_move_detect_set_rects(g_algo_md_chns[MdChn].rkmedia_flow, rectAttr, regionNum);
+      free(rectAttr);
+    }
+  } while (0);
+  RKMEDIA_LOGI("%s: set MD[%d] region End(%d)...\n", __func__, MdChn, ret);
+  g_algo_md_mtx.unlock();
+  return ret;
+}
+
 RK_S32 RK_MPI_ALGO_MD_EnableSwitch(ALGO_MD_CHN MdChn, RK_BOOL bEnable) {
   if ((MdChn < 0) || (MdChn > ALGO_MD_MAX_CHN_NUM))
     return -RK_ERR_ALGO_MD_INVALID_CHNID;
