@@ -327,7 +327,7 @@ static void Reset_Channel_Table(RkmediaChannel *tbl, int cnt, MOD_ID_E mid) {
     tbl[i].bColorTblInit = RK_FALSE;
     tbl[i].bColorDichotomyEnable = RK_FALSE;
     memset(tbl[i].u32ArgbColorTbl, 0, 0);
-    tbl[i].buffer_depth = 1;
+    tbl[i].buffer_depth = 2;
   }
 }
 
