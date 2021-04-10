@@ -21,6 +21,18 @@ bool Encoder::InitConfig(const MediaConfig &cfg) {
 void VideoEncoder::RequestChange(uint32_t change,
                                  std::shared_ptr<ParameterBuffer> value) {
   change_mtx.lock();
+  if (VideoEncoder::kOSDDataChange == change) {
+    OsdRegionData *osd = (OsdRegionData *)value->GetPtr();
+    for (auto it = change_list.begin(); it != change_list.end();) {
+      auto p = *it;
+      auto v = p.second;
+      OsdRegionData *d = (OsdRegionData *)v->GetPtr();
+      if (osd->region_id == d->region_id)
+        it = change_list.erase(it);
+      else
+        ++it;
+    }
+  }
   if (change_list.size() > VIDEO_ENC_CHANGE_MAX) {
     RKMEDIA_LOGW("Video Encoder: change list reached max cnt:%d. Drop front!\n",
                  VIDEO_ENC_CHANGE_MAX);
