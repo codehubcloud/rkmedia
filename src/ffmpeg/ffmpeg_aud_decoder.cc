@@ -120,6 +120,12 @@ bool FFMPEGAudioDecoder::InitConfig(const MediaConfig &cfg) {
     PrintAVError(av_ret, "Fail to avcodec_open2", av_codec->long_name);
     return false;
   }
+
+  if (avctx->channels > NUM_DATA_POINTERS) {
+    fprintf(stderr, "Data channels: %d is too large\n", avctx->channels);
+    return false;
+  }
+
   auto mc = cfg;
   mc.type = Type::Audio;
   mc.aud_cfg.codec_type = codec_type;
@@ -221,35 +227,54 @@ std::shared_ptr<MediaBuffer> FFMPEGAudioDecoder::FetchOutput() {
   buffer->SetUSTimeStamp(frame->pts);
   buffer->SetType(Type::Audio);
 
+  // put the planar pointers into array
+  for (int ch = 0; ch < avctx->channels; ch++) {
+    buffer->SetPtrArray(frame->data[ch], ch);
+  }
+
   if (av_codec->id == AV_CODEC_ID_AAC) {
-    // from FLTP to S16P
-    int buffer_size = avctx->channels *
-                      av_get_bytes_per_sample(AV_SAMPLE_FMT_S16) *
-                      avctx->frame_size;
-    std::shared_ptr<MediaBuffer> buffer_s16p =
-        std::make_shared<MediaBuffer>(MediaBuffer::Alloc2(buffer_size));
+    // from FLTP to FLT
+    int buffer_size;
+
+    if (avctx->channels > 1) {
+      SampleInfo sampleinfo;
+      sampleinfo.fmt = SAMPLE_FMT_FLT;
+      sampleinfo.channels = avctx->channels;
+      sampleinfo.nb_samples = avctx->frame_size;
+      std::shared_ptr<MediaBuffer> buffer_flt =
+      std::make_shared<MediaBuffer>(MediaBuffer::Alloc2(data_size * frame->nb_samples * avctx->channels));
+
+      buffer_size = sampleinfo.channels *
+      av_get_bytes_per_sample(SampleFmtToAVSamFmt(sampleinfo.fmt)) *
+      sampleinfo.nb_samples;
+      conv_planar_to_package((uint8_t *)buffer_flt->GetPtr(),
+                             (uint8_t **)buffer->GetPtrArrayBase(), sampleinfo);
+      buffer_flt->SetValidSize(buffer_size);
+      buffer_flt->SetUSTimeStamp(buffer->GetUSTimeStamp());
+      buffer_flt->SetType(Type::Audio);
+
+      buffer = buffer_flt;
+    }
+
+    // from FLT to S16
+    buffer_size = avctx->channels *
+    av_get_bytes_per_sample(AV_SAMPLE_FMT_S16) *
+    avctx->frame_size;
+
+    std::shared_ptr<MediaBuffer> buffer_s16 =
+    std::make_shared<MediaBuffer>(MediaBuffer::Alloc2(buffer_size));
+    uint8_t *po = (uint8_t *)buffer_s16->GetPtr();
     uint8_t *pi = (uint8_t *)buffer->GetPtr();
-    uint8_t *po = (uint8_t *)buffer_s16p->GetPtr();
+
     int os = av_get_bytes_per_sample(AV_SAMPLE_FMT_S16);
     int is = av_get_bytes_per_sample(avctx->sample_fmt);
     conv_AV_SAMPLE_FMT_FLT_to_AV_SAMPLE_FMT_S16(po, pi, is, os,
                                                 po + buffer_size);
-    // from S16P to S16
-    if (avctx->channels > 1) {
-      SampleInfo sampleinfo;
-      sampleinfo.fmt = SAMPLE_FMT_S16;
-      sampleinfo.channels = avctx->channels;
-      sampleinfo.nb_samples = avctx->frame_size;
-      std::shared_ptr<MediaBuffer> buffer_s16 =
-          std::make_shared<MediaBuffer>(MediaBuffer::Alloc2(buffer_size));
-      conv_planar_to_package((uint8_t *)buffer_s16->GetPtr(),
-                             (uint8_t *)buffer_s16p->GetPtr(), sampleinfo);
-      buffer_s16p = buffer_s16;
-    }
-    buffer_s16p->SetValidSize(buffer_size);
-    buffer_s16p->SetUSTimeStamp(buffer->GetUSTimeStamp());
-    buffer_s16p->SetType(Type::Audio);
-    buffer = buffer_s16p;
+    buffer_s16->SetValidSize(buffer_size);
+    buffer_s16->SetUSTimeStamp(buffer->GetUSTimeStamp());
+    buffer_s16->SetType(Type::Audio);
+
+    buffer = buffer_s16;
   }
   return buffer;
 }

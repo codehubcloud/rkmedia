@@ -33,7 +33,7 @@ void conv_AV_SAMPLE_FMT_FLT_to_AV_SAMPLE_FMT_S16(uint8_t *po, const uint8_t *pi,
                                                  int is, int os, uint8_t *end);
 void conv_AV_SAMPLE_FMT_S16_to_AV_SAMPLE_FMT_FLT(uint8_t *po, const uint8_t *pi,
                                                  int is, int os, uint8_t *end);
-void conv_planar_to_package(uint8_t *po, uint8_t *pi, SampleInfo sampleInfo);
+void conv_planar_to_package(uint8_t *po, uint8_t **pi, SampleInfo sampleInfo);
 void conv_package_to_planar(uint8_t *po, uint8_t *pi, SampleInfo sampleInfo);
 
 } // namespace easymedia
