@@ -3417,10 +3417,10 @@ static RK_S32 RK_MPI_VENC_SetFps_If_Change(VENC_CHN VeChn,
         g_venc_chns[VeChn]
                 .venc_attr.attr.stRcAttr.stH264Cbr.fr32DstFrameRateDen !=
             stRcAttr->stH264Cbr.fr32DstFrameRateDen) {
-      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH264Cbr.u32SrcFrameRateNum,
-                               stRcAttr->stH264Cbr.u32SrcFrameRateDen,
-                               stRcAttr->stH264Cbr.fr32DstFrameRateNum,
-                               stRcAttr->stH264Cbr.fr32DstFrameRateDen);
+      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH264Cbr.fr32DstFrameRateNum,
+                               stRcAttr->stH264Cbr.fr32DstFrameRateDen,
+                               stRcAttr->stH264Cbr.u32SrcFrameRateNum,
+                               stRcAttr->stH264Cbr.u32SrcFrameRateDen);
       if (ret)
         return ret;
     }
@@ -3438,10 +3438,10 @@ static RK_S32 RK_MPI_VENC_SetFps_If_Change(VENC_CHN VeChn,
         g_venc_chns[VeChn]
                 .venc_attr.attr.stRcAttr.stH264Vbr.fr32DstFrameRateDen !=
             stRcAttr->stH264Vbr.fr32DstFrameRateDen) {
-      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH264Vbr.u32SrcFrameRateNum,
-                               stRcAttr->stH264Vbr.u32SrcFrameRateDen,
-                               stRcAttr->stH264Vbr.fr32DstFrameRateNum,
-                               stRcAttr->stH264Vbr.fr32DstFrameRateDen);
+      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH264Vbr.fr32DstFrameRateNum,
+                               stRcAttr->stH264Vbr.fr32DstFrameRateDen,
+                               stRcAttr->stH264Vbr.u32SrcFrameRateNum,
+                               stRcAttr->stH264Vbr.u32SrcFrameRateDen);
       if (ret)
         return ret;
     }
@@ -3459,10 +3459,10 @@ static RK_S32 RK_MPI_VENC_SetFps_If_Change(VENC_CHN VeChn,
         g_venc_chns[VeChn]
                 .venc_attr.attr.stRcAttr.stH264Avbr.fr32DstFrameRateDen !=
             stRcAttr->stH264Avbr.fr32DstFrameRateDen) {
-      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH264Avbr.u32SrcFrameRateNum,
-                               stRcAttr->stH264Avbr.u32SrcFrameRateDen,
-                               stRcAttr->stH264Avbr.fr32DstFrameRateNum,
-                               stRcAttr->stH264Avbr.fr32DstFrameRateDen);
+      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH264Avbr.fr32DstFrameRateNum,
+                               stRcAttr->stH264Avbr.fr32DstFrameRateDen,
+                               stRcAttr->stH264Avbr.u32SrcFrameRateNum,
+                               stRcAttr->stH264Avbr.u32SrcFrameRateDen);
       if (ret)
         return ret;
     }
@@ -3480,10 +3480,10 @@ static RK_S32 RK_MPI_VENC_SetFps_If_Change(VENC_CHN VeChn,
         g_venc_chns[VeChn]
                 .venc_attr.attr.stRcAttr.stMjpegCbr.fr32DstFrameRateDen !=
             stRcAttr->stMjpegCbr.fr32DstFrameRateDen) {
-      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stMjpegCbr.u32SrcFrameRateNum,
-                               stRcAttr->stMjpegCbr.u32SrcFrameRateDen,
-                               stRcAttr->stMjpegCbr.fr32DstFrameRateNum,
-                               stRcAttr->stMjpegCbr.fr32DstFrameRateDen);
+      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stMjpegCbr.fr32DstFrameRateNum,
+                               stRcAttr->stMjpegCbr.fr32DstFrameRateDen,
+                               stRcAttr->stMjpegCbr.u32SrcFrameRateNum,
+                               stRcAttr->stMjpegCbr.u32SrcFrameRateDen);
       if (ret)
         return ret;
     }
@@ -3501,10 +3501,10 @@ static RK_S32 RK_MPI_VENC_SetFps_If_Change(VENC_CHN VeChn,
         g_venc_chns[VeChn]
                 .venc_attr.attr.stRcAttr.stMjpegVbr.fr32DstFrameRateDen !=
             stRcAttr->stMjpegVbr.fr32DstFrameRateDen) {
-      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stMjpegVbr.u32SrcFrameRateNum,
-                               stRcAttr->stMjpegVbr.u32SrcFrameRateDen,
-                               stRcAttr->stMjpegVbr.fr32DstFrameRateNum,
-                               stRcAttr->stMjpegVbr.fr32DstFrameRateDen);
+      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stMjpegVbr.fr32DstFrameRateNum,
+                               stRcAttr->stMjpegVbr.fr32DstFrameRateDen,
+                               stRcAttr->stMjpegVbr.u32SrcFrameRateNum,
+                               stRcAttr->stMjpegVbr.u32SrcFrameRateDen);
       if (ret)
         return ret;
     }
@@ -3522,10 +3522,10 @@ static RK_S32 RK_MPI_VENC_SetFps_If_Change(VENC_CHN VeChn,
         g_venc_chns[VeChn]
                 .venc_attr.attr.stRcAttr.stH265Cbr.fr32DstFrameRateDen !=
             stRcAttr->stH265Cbr.fr32DstFrameRateDen) {
-      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH265Cbr.u32SrcFrameRateNum,
-                               stRcAttr->stH265Cbr.u32SrcFrameRateDen,
-                               stRcAttr->stH265Cbr.fr32DstFrameRateNum,
-                               stRcAttr->stH265Cbr.fr32DstFrameRateDen);
+      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH265Cbr.fr32DstFrameRateNum,
+                               stRcAttr->stH265Cbr.fr32DstFrameRateDen,
+                               stRcAttr->stH265Cbr.u32SrcFrameRateNum,
+                               stRcAttr->stH265Cbr.u32SrcFrameRateDen);
       if (ret)
         return ret;
     }
@@ -3543,10 +3543,10 @@ static RK_S32 RK_MPI_VENC_SetFps_If_Change(VENC_CHN VeChn,
         g_venc_chns[VeChn]
                 .venc_attr.attr.stRcAttr.stH265Vbr.fr32DstFrameRateDen !=
             stRcAttr->stH265Vbr.fr32DstFrameRateDen) {
-      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH265Vbr.u32SrcFrameRateNum,
-                               stRcAttr->stH265Vbr.u32SrcFrameRateDen,
-                               stRcAttr->stH265Vbr.fr32DstFrameRateNum,
-                               stRcAttr->stH265Vbr.fr32DstFrameRateDen);
+      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH265Vbr.fr32DstFrameRateNum,
+                               stRcAttr->stH265Vbr.fr32DstFrameRateDen,
+                               stRcAttr->stH265Vbr.u32SrcFrameRateNum,
+                               stRcAttr->stH265Vbr.u32SrcFrameRateDen);
       if (ret)
         return ret;
     }
@@ -3564,10 +3564,10 @@ static RK_S32 RK_MPI_VENC_SetFps_If_Change(VENC_CHN VeChn,
         g_venc_chns[VeChn]
                 .venc_attr.attr.stRcAttr.stH265Avbr.fr32DstFrameRateDen !=
             stRcAttr->stH265Avbr.fr32DstFrameRateDen) {
-      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH265Avbr.u32SrcFrameRateNum,
-                               stRcAttr->stH265Avbr.u32SrcFrameRateDen,
-                               stRcAttr->stH265Avbr.fr32DstFrameRateNum,
-                               stRcAttr->stH265Avbr.fr32DstFrameRateDen);
+      ret = RK_MPI_VENC_SetFps(VeChn, stRcAttr->stH265Avbr.fr32DstFrameRateNum,
+                               stRcAttr->stH265Avbr.fr32DstFrameRateDen,
+                               stRcAttr->stH265Avbr.u32SrcFrameRateNum,
+                               stRcAttr->stH265Avbr.u32SrcFrameRateDen);
       if (ret)
         return ret;
     }
