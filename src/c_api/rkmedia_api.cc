@@ -25,6 +25,8 @@
 #include "rkmedia_buffer.h"
 #include "rkmedia_buffer_impl.h"
 #include "rkmedia_utils.h"
+#include <rga/im2d.h>
+#include <rga/rga.h>
 
 using namespace easymedia;
 
@@ -202,6 +204,28 @@ static unsigned char g_sys_init;
 
 extern std::list<HANDLE_MB *> g_handle_mb;
 extern std::mutex g_handle_mb_mutex;
+
+static int get_rga_format(PixelFormat f) {
+  static std::map<PixelFormat, int> rga_format_map = {
+      {PIX_FMT_YUV420P, RK_FORMAT_YCbCr_420_P},
+      {PIX_FMT_NV12, RK_FORMAT_YCbCr_420_SP},
+      {PIX_FMT_NV21, RK_FORMAT_YCrCb_420_SP},
+      {PIX_FMT_YUV422P, RK_FORMAT_YCbCr_422_P},
+      {PIX_FMT_NV16, RK_FORMAT_YCbCr_422_SP},
+      {PIX_FMT_NV61, RK_FORMAT_YCrCb_422_SP},
+      {PIX_FMT_YUYV422, RK_FORMAT_YUYV_422},
+      {PIX_FMT_UYVY422, RK_FORMAT_UYVY_422},
+      {PIX_FMT_RGB565, RK_FORMAT_RGB_565},
+      {PIX_FMT_BGR565, -1},
+      {PIX_FMT_RGB888, RK_FORMAT_BGR_888},
+      {PIX_FMT_BGR888, RK_FORMAT_RGB_888},
+      {PIX_FMT_ARGB8888, RK_FORMAT_BGRA_8888},
+      {PIX_FMT_ABGR8888, RK_FORMAT_RGBA_8888}};
+  auto it = rga_format_map.find(f);
+  if (it != rga_format_map.end())
+    return it->second;
+  return -1;
+}
 
 static inline void RkmediaPushPipFd(int fd) {
   int i = 0;
@@ -2185,17 +2209,37 @@ RK_S32 RK_MPI_VI_SetUserPic(VI_CHN ViChn, VI_USERPIC_ATTR_S *pstUsrPicAttr) {
     return -RK_ERR_VI_NOTREADY;
   }
 
-  // rga zoom: ToDo...
-
-  PixelFormat rkmedia_pixfmt =
+  PixelFormat src_pixfmt =
       StringToPixFmt(ImageTypeToString(pstUsrPicAttr->enPixFmt).c_str());
-  RK_U32 u32PicSize = CalPixFmtSize(rkmedia_pixfmt, pstUsrPicAttr->u32Width,
-                                    pstUsrPicAttr->u32Height);
+
+  PixelFormat trg_pixfmt = StringToPixFmt(
+      ImageTypeToString(g_vi_chns[ViChn].vi_attr.attr.enPixFmt).c_str());
+  RK_U32 u32PicSize =
+      CalPixFmtSize(trg_pixfmt, g_vi_chns[ViChn].vi_attr.attr.u32Width,
+                    g_vi_chns[ViChn].vi_attr.attr.u32Height);
+
+  // rga zoom: ToDo...
+  RK_VOID *pvPicPtr = malloc(u32PicSize);
+  if (pvPicPtr == NULL) {
+    g_vi_mtx.unlock();
+    return -RK_ERR_SYS_NOMEM;
+  }
+  rga_buffer_t src_info, dst_info;
+  memset(&src_info, 0, sizeof(rga_buffer_t));
+  memset(&dst_info, 0, sizeof(rga_buffer_t));
+  src_info = wrapbuffer_virtualaddr(
+      pstUsrPicAttr->pvPicPtr, pstUsrPicAttr->u32Width,
+      pstUsrPicAttr->u32Height, get_rga_format(src_pixfmt));
+  dst_info = wrapbuffer_virtualaddr(
+      pvPicPtr, g_vi_chns[ViChn].vi_attr.attr.u32Width,
+      g_vi_chns[ViChn].vi_attr.attr.u32Height, get_rga_format(trg_pixfmt));
+  imresize(src_info, dst_info);
   UserPicArg rkmedia_user_pic_arg;
   rkmedia_user_pic_arg.size = u32PicSize;
-  rkmedia_user_pic_arg.data = pstUsrPicAttr->pvPicPtr;
+  rkmedia_user_pic_arg.data = pvPicPtr;
   int ret = g_vi_chns[ViChn].rkmedia_flow->Control(
       easymedia::S_INSERT_USER_PICTURE, &rkmedia_user_pic_arg);
+  free(pvPicPtr);
   g_vi_mtx.unlock();
 
   return ret ? -RK_ERR_VI_ILLEGAL_PARAM : RK_ERR_SYS_OK;
