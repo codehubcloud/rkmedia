@@ -397,6 +397,15 @@ install(TARGETS rkmedia_vi_luma_only_mode_test RUNTIME DESTINATION "bin")
 
 if(DRM_DISPLAY)
 #--------------------------
+#  rkmedia_vi_insert_user_picture_test
+#--------------------------
+add_executable(rkmedia_vi_insert_user_picture_test rkmedia_vi_insert_user_picture_test.c ${COMMON_SRC})
+add_dependencies(rkmedia_vi_insert_user_picture_test easymedia)
+target_link_libraries(rkmedia_vi_insert_user_picture_test easymedia)
+target_include_directories(rkmedia_vi_insert_user_picture_test PRIVATE ${CMAKE_SOURCE_DIR}/include)
+install(TARGETS rkmedia_vi_insert_user_picture_test RUNTIME DESTINATION "bin")
+
+#--------------------------
 #  rkmedia_vi_double_cameras_test
 #--------------------------
 add_executable(rkmedia_vi_double_cameras_test rkmedia_vi_double_cameras_test.c ${COMMON_SRC})

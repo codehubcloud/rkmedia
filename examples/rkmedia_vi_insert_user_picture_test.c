@@ -260,18 +260,20 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 
-  unsigned char UsrPicArrary[3110400];
-  memset(UsrPicArrary, 0x28, 3110400);
+  unsigned char * UsrPicArrary = malloc(12441600);
+  memset(UsrPicArrary, 0xff, 12441600);
   VI_USERPIC_ATTR_S stUsrPicAttr;
   stUsrPicAttr.enPixFmt = IMAGE_TYPE_NV12;
-  stUsrPicAttr.u32Width = 1920;
-  stUsrPicAttr.u32Height = 1080;
+  stUsrPicAttr.u32Width = 3840;
+  stUsrPicAttr.u32Height = 2160;
   stUsrPicAttr.pvPicPtr = UsrPicArrary;
   ret = RK_MPI_VI_SetUserPic(0, &stUsrPicAttr);
   if (ret) {
     printf("ERROR: VI[0] set user pic error! ret=%d\n", ret);
     return 0;
   }
+
+  free(UsrPicArrary);
 
   VENC_CHN_ATTR_S venc_chn_attr;
   memset(&venc_chn_attr, 0, sizeof(venc_chn_attr));
