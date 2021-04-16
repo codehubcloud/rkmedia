@@ -148,13 +148,12 @@ CONV_FUNC(AV_SAMPLE_FMT_S16, int16_t, AV_SAMPLE_FMT_FLT,
 CONV_FUNC(AV_SAMPLE_FMT_FLT, float, AV_SAMPLE_FMT_S16,
           *(const int16_t *)pi *(1.0f / (1 << 15)))
 
-void conv_planar_to_package(uint8_t *po, uint8_t *pi, SampleInfo sampleInfo) {
+void conv_planar_to_package(uint8_t *po, uint8_t **pi, SampleInfo sampleInfo) {
   int sample_size =
       av_get_bytes_per_sample(SampleFmtToAVSamFmt(sampleInfo.fmt));
   for (int i = 0; i < sampleInfo.nb_samples; i++) {
     for (int j = 0; j < sampleInfo.channels; j++) {
-      memcpy(po, pi + (i + sampleInfo.nb_samples * j) * sample_size,
-             sample_size);
+      memcpy(po, pi[j] + sample_size * i, sample_size);
       po += sample_size;
     }
   }

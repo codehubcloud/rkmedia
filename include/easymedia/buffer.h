@@ -19,6 +19,8 @@
 #include "rknn_user.h"
 #include "sound.h"
 
+#define NUM_DATA_POINTERS         8
+
 typedef int (*DeleteFun)(void *arg);
 
 namespace easymedia {
@@ -136,6 +138,9 @@ public:
   void SetFD(int new_fd) { fd = new_fd; }
   void *GetPtr() const { return ptr; }
   void SetPtr(void *addr) { ptr = addr; }
+  void **GetPtrArrayBase() { return ptrArray; }
+  void *GetPtrArray(size_t index) const { return ptrArray[index]; }
+  void SetPtrArray(void *addr, size_t index) { ptrArray[index] = addr; }
   size_t GetSize() const { return size; }
   void SetSize(size_t s) { size = s; }
   size_t GetValidSize() const { return valid_size; }
@@ -239,6 +244,8 @@ private:
   void CopyAttribute(MediaBuffer &src_attr);
 
   void *ptr; // buffer virtual address
+  void *ptrArray[NUM_DATA_POINTERS]; // pointer to the channel planes, like
+                                     // AV_NUM_DATA_POINTERS in libavutil/frame.h
   size_t size;
   int fd;            // buffer fd
   size_t valid_size; // valid data size, less than above size
