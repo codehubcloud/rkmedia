@@ -22,7 +22,7 @@
 #ifdef MOD_TAG
 #undef MOD_TAG
 #endif
-#define MOD_TAG 4
+#define MOD_TAG RK_ID_VENC
 
 namespace easymedia {
 

@@ -18,13 +18,14 @@
 #ifdef RKMEDIA_SUPPORT_MINILOG
 #include "minilogger/log.h"
 #endif
-
+#undef NDEBUG
+#include <assert.h>
 enum { LOG_METHOD_MINILOG, LOG_METHOD_PRINT };
 
 int rkmedia_log_method = LOG_METHOD_PRINT;
 static int rkmedia_log_level = LOG_LEVEL_INFO;
 
-_API short g_level_list[LOG_MOD_MAX_NUM] = {
+_API short g_level_list[RK_ID_BUTT] = {
     LOG_LEVEL_INFO, // g_unknow_log_level
     LOG_LEVEL_INFO, // g_vb_log_level
     LOG_LEVEL_INFO, // g_sys_log_level
@@ -35,6 +36,7 @@ _API short g_level_list[LOG_MOD_MAX_NUM] = {
     LOG_LEVEL_INFO, // g_h265e_log_level
     LOG_LEVEL_INFO, // g_vo_log_level
     LOG_LEVEL_INFO, // g_vi_log_level
+    LOG_LEVEL_INFO, // g_vp_log_level
     LOG_LEVEL_INFO, // g_aio_log_level
     LOG_LEVEL_INFO, // g_ai_log_level
     LOG_LEVEL_INFO, // g_ao_log_level
@@ -42,13 +44,13 @@ _API short g_level_list[LOG_MOD_MAX_NUM] = {
     LOG_LEVEL_INFO, // g_adec_log_level
     LOG_LEVEL_INFO, // g_algo_md_log_level
     LOG_LEVEL_INFO, // g_algo_od_log_level
-    LOG_LEVEL_INFO  // g_rga_log_level
+    LOG_LEVEL_INFO, // g_rga_log_level
 };
 
-_API char mod_tag_list[][LOG_MOD_MAX_LEN] = {
-    "UNKNOW", "VB",      "SYS",     "VDEC", "VENC", "H264E", "JPEGE",
-    "H265E",  "VO",      "VI",      "AIO",  "AI",   "AO",    "AENC",
-    "ADEC",   "ALGO_MD", "ALGO_OD", "RGA",  "VMIX", "MUXER"};
+_API const char *mod_tag_list[RK_ID_BUTT] = {
+    "UNKNOW", "VB", "SYS", "VDEC", "VENC", "H264E", "JPEGE",
+    "H265E", "VO", "VI", "VP", "AIO", "AI", "AO", "AENC",
+    "ADEC", "ALGO_MD", "ALGO_OD", "RGA", "VMIX", "MUXER"};
 
 #define LOG_FILE_PATH "/tmp/loglevel"
 static bool monitor_log_level_quit = false;
@@ -70,43 +72,45 @@ static void read_log_level() {
   sscanf(text, "%[^=]=%d", module, &log_level);
   RKMEDIA_LOGI("module is %s, log_level is %d\n", module, log_level);
   if (!strcmp(module, "unknow")) {
-    g_level_list[0] = log_level;
+    g_level_list[RK_ID_UNKNOW] = log_level;
   } else if (!strcmp(module, "vb")) {
-    g_level_list[1] = log_level;
+    g_level_list[RK_ID_VB] = log_level;
   } else if (!strcmp(module, "sys")) {
-    g_level_list[2] = log_level;
+    g_level_list[RK_ID_SYS] = log_level;
   } else if (!strcmp(module, "vdec")) {
-    g_level_list[3] = log_level;
+    g_level_list[RK_ID_VDEC] = log_level;
   } else if (!strcmp(module, "venc")) {
-    g_level_list[4] = log_level;
+    g_level_list[RK_ID_VENC] = log_level;
   } else if (!strcmp(module, "h264e")) {
-    g_level_list[5] = log_level;
+    g_level_list[RK_ID_H264E] = log_level;
   } else if (!strcmp(module, "jpege")) {
-    g_level_list[6] = log_level;
+    g_level_list[RK_ID_JPEGE] = log_level;
   } else if (!strcmp(module, "h265e")) {
-    g_level_list[7] = log_level;
+    g_level_list[RK_ID_H265E] = log_level;
   } else if (!strcmp(module, "vo")) {
-    g_level_list[8] = log_level;
+    g_level_list[RK_ID_VO] = log_level;
   } else if (!strcmp(module, "vi")) {
-    g_level_list[9] = log_level;
+    g_level_list[RK_ID_VI] = log_level;
   } else if (!strcmp(module, "aio")) {
-    g_level_list[10] = log_level;
+    g_level_list[RK_ID_AIO] = log_level;
   } else if (!strcmp(module, "ai")) {
-    g_level_list[11] = log_level;
+    g_level_list[RK_ID_AI] = log_level;
   } else if (!strcmp(module, "ao")) {
-    g_level_list[12] = log_level;
+    g_level_list[RK_ID_AO] = log_level;
   } else if (!strcmp(module, "aenc")) {
-    g_level_list[13] = log_level;
+    g_level_list[RK_ID_AENC] = log_level;
   } else if (!strcmp(module, "adec")) {
-    g_level_list[14] = log_level;
+    g_level_list[RK_ID_ADEC] = log_level;
   } else if (!strcmp(module, "algo_md")) {
-    g_level_list[15] = log_level;
+    g_level_list[RK_ID_ALGO_MD] = log_level;
   } else if (!strcmp(module, "algo_od")) {
-    g_level_list[16] = log_level;
+    g_level_list[RK_ID_ALGO_OD] = log_level;
   } else if (!strcmp(module, "rga")) {
-    g_level_list[17] = log_level;
+    g_level_list[RK_ID_RGA] = log_level;
+  } else if (!strcmp(module, "vp")) {
+    g_level_list[RK_ID_VP] = log_level;
   } else if (!strcmp(module, "all")) {
-    for (int i = 0; i < LOG_MOD_MAX_NUM; i++) {
+    for (int i = 0; i < RK_ID_BUTT; i++) {
       g_level_list[i] = log_level;
     }
   } else {
@@ -164,7 +168,8 @@ static void *monitor_log_level(void *arg) {
 
 _API void LOG_INIT() {
   char *ptr = NULL;
-
+  for(int i = 0; i < RK_ID_BUTT; i++)
+    assert(mod_tag_list[i] != NULL);
   rkmedia_log_method = LOG_METHOD_PRINT;
 #ifdef RKMEDIA_SUPPORT_MINILOG
   ptr = getenv("RKMEDIA_LOG_METHOD");

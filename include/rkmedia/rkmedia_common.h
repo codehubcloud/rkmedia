@@ -121,7 +121,6 @@ typedef enum rkMOD_ID_E {
   RK_ID_RGA,
   RK_ID_VMIX,
   RK_ID_MUXER,
-
   RK_ID_BUTT,
 } MOD_ID_E;
 

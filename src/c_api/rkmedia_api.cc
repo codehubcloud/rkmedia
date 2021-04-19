@@ -1770,13 +1770,13 @@ RK_S32 RK_MPI_SYS_StartRecvFrame(MOD_ID_E enModID, RK_S32 s32ChnID,
 
 RK_S32 RK_MPI_LOG_SetLevelConf(LOG_LEVEL_CONF_S *pstConf) {
   if (!strcmp(pstConf->cModName, "all")) {
-    for (int i = 0; i < LOG_MOD_MAX_NUM; i++) {
+    for (int i = 0; i < RK_ID_BUTT; i++) {
       g_level_list[i] = pstConf->s32Level;
     }
     return RK_ERR_SYS_OK;
   }
 
-  if ((pstConf->enModId < 0) || (pstConf->enModId > LOG_MOD_MAX_NUM))
+  if ((pstConf->enModId < 0) || (pstConf->enModId > RK_ID_BUTT))
     return -RK_ERR_SYS_ILLEGAL_PARAM;
   g_level_list[pstConf->enModId] = pstConf->s32Level;
 
@@ -1784,11 +1784,13 @@ RK_S32 RK_MPI_LOG_SetLevelConf(LOG_LEVEL_CONF_S *pstConf) {
 }
 
 RK_S32 RK_MPI_LOG_GetLevelConf(LOG_LEVEL_CONF_S *pstConf) {
-  if ((pstConf->enModId < 0) || (pstConf->enModId > LOG_MOD_MAX_NUM))
+  if ((pstConf->enModId < 0) || (pstConf->enModId > RK_ID_BUTT))
     return -RK_ERR_SYS_ILLEGAL_PARAM;
   pstConf->s32Level = g_level_list[pstConf->enModId];
-  strncpy(pstConf->cModName, ModIdToString(pstConf->enModId), LOG_MOD_MAX_LEN);
-
+  int len = strlen(ModIdToString(pstConf->enModId));
+  if (len >= 15)
+    len = 15;
+  strncpy(pstConf->cModName, ModIdToString(pstConf->enModId), len + 1);
   return RK_ERR_SYS_OK;
 }
 

@@ -13,7 +13,7 @@
 #ifdef MOD_TAG
 #undef MOD_TAG
 #endif
-#define MOD_TAG 1
+#define MOD_TAG RK_ID_VB
 
 std::list<HANDLE_MB *> g_handle_mb;
 std::mutex g_handle_mb_mutex;

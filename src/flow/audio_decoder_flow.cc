@@ -13,7 +13,7 @@
 #ifdef MOD_TAG
 #undef MOD_TAG
 #endif
-#define MOD_TAG 14
+#define MOD_TAG RK_ID_ADEC
 
 namespace easymedia {
 static bool decode(Flow *f, MediaBufferVector &input_vector);

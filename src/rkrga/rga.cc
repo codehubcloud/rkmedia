@@ -18,7 +18,7 @@
 #ifdef MOD_TAG
 #undef MOD_TAG
 #endif
-#define MOD_TAG 17
+#define MOD_TAG RK_ID_RGA
 
 namespace easymedia {
 

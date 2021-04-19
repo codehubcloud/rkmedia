@@ -19,7 +19,7 @@
 #ifdef MOD_TAG
 #undef MOD_TAG
 #endif
-#define MOD_TAG 16
+#define MOD_TAG RK_ID_ALGO_OD
 
 /* Upper limit of the result stored in the list */
 #define MD_RESULT_MAX_CNT 10

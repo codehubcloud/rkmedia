@@ -158,7 +158,7 @@ std::string SampleFormatToString(SAMPLE_FORMAT_E type) {
   }
 }
 
-char *ModIdToString(MOD_ID_E mod_id) {
+const char *ModIdToString(MOD_ID_E mod_id) {
   if ((mod_id < RK_ID_UNKNOW) || (mod_id > RK_ID_BUTT)) {
     RKMEDIA_LOGE("%s: mod_id is incorrect\n", __func__);
     return mod_tag_list[RK_ID_UNKNOW];

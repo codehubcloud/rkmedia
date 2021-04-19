@@ -10,22 +10,21 @@
 #ifdef RKMEDIA_SUPPORT_MINILOG
 #include "minilogger/log.h"
 #endif
+#include "rkmedia_common.h"
+
 
 #define LOG_LEVEL_ERROR 0
 #define LOG_LEVEL_WARN 1
 #define LOG_LEVEL_INFO 2
 #define LOG_LEVEL_DBG 3
 
-#define LOG_MOD_MAX_NUM 18
-#define LOG_MOD_MAX_LEN 16
-
 #ifndef MOD_TAG
-#define MOD_TAG 2
+#define MOD_TAG RK_ID_SYS
 #endif
 
-extern short g_level_list[LOG_MOD_MAX_NUM];
+extern short g_level_list[RK_ID_BUTT];
 extern int rkmedia_log_method;
-extern char mod_tag_list[][LOG_MOD_MAX_LEN];
+extern const char *mod_tag_list[RK_ID_BUTT];
 
 #define LOG_LEVEL_JUDGE(FILTER_LEVEL)                                          \
   {                                                                            \

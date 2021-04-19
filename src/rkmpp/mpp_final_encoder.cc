@@ -12,7 +12,7 @@
 #ifdef MOD_TAG
 #undef MOD_TAG
 #endif
-#define MOD_TAG 4
+#define MOD_TAG RK_ID_VENC
 
 #define ENCODER_CFG_INVALID 0x7FFFFFFF
 #define ENCODER_CFG_CHECK(VALUE, MIN, MAX, DEF_VALUE, TAG)                     \

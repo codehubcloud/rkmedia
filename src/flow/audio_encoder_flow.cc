@@ -13,7 +13,7 @@
 #ifdef MOD_TAG
 #undef MOD_TAG
 #endif
-#define MOD_TAG 13
+#define MOD_TAG RK_ID_AENC
 
 namespace easymedia {
 
