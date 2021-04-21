@@ -25,12 +25,16 @@ void VideoEncoder::RequestChange(uint32_t change,
     OsdRegionData *osd = (OsdRegionData *)value->GetPtr();
     for (auto it = change_list.begin(); it != change_list.end();) {
       auto p = *it;
-      auto v = p.second;
-      OsdRegionData *d = (OsdRegionData *)v->GetPtr();
-      if (osd->region_id == d->region_id)
-        it = change_list.erase(it);
-      else
+      if (VideoEncoder::kOSDDataChange == p.first) {
+        auto v = p.second;
+        OsdRegionData *d = (OsdRegionData *)v->GetPtr();
+        if (osd->region_id == d->region_id)
+          it = change_list.erase(it);
+        else
+          ++it;
+      } else {
         ++it;
+      }
     }
   }
   if (change_list.size() > VIDEO_ENC_CHANGE_MAX) {

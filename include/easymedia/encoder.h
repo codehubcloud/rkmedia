@@ -96,7 +96,10 @@ public:
   virtual void QueryChange(uint32_t change, void *value, int32_t size);
 
 protected:
-  bool HasChangeReq() { return !change_list.empty(); }
+  bool HasChangeReq() {
+    std::lock_guard<std::mutex> _lg(change_mtx);
+    return !change_list.empty();
+  }
   std::pair<uint32_t, std::shared_ptr<ParameterBuffer>> PeekChange();
 
   CodecType codec_type;
