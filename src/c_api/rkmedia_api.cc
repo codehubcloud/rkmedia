@@ -2561,11 +2561,15 @@ static RK_S32 RkmediaCreateJpegSnapPipeline(RkmediaChannel *VenChn) {
   PARAM_STRING_APPEND_TO(enc_param, KEY_BUFFER_VIR_WIDTH, jpeg_vir_width);
   PARAM_STRING_APPEND_TO(enc_param, KEY_BUFFER_VIR_HEIGHT, jpeg_vir_height);
   if (stVencChnParam->stCropCfg.bEnable) {
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_X, stVencChnParam->stCropCfg.stRect.s32X);
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_Y, stVencChnParam->stCropCfg.stRect.s32Y);
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_W, stVencChnParam->stCropCfg.stRect.u32Width);
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_H, stVencChnParam->stCropCfg.stRect.u32Height);
-  }else{
+    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_X,
+                           stVencChnParam->stCropCfg.stRect.s32X);
+    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_Y,
+                           stVencChnParam->stCropCfg.stRect.s32Y);
+    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_W,
+                           stVencChnParam->stCropCfg.stRect.u32Width);
+    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_H,
+                           stVencChnParam->stCropCfg.stRect.u32Height);
+  } else {
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_X, 0);
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_Y, 0);
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_W, jpeg_width);
@@ -2728,17 +2732,20 @@ static RK_S32 RkmediaCreateJpegLight(RkmediaChannel *VenChn) {
   PARAM_STRING_APPEND_TO(enc_param, KEY_BUFFER_VIR_HEIGHT, vir_height);
   PARAM_STRING_APPEND_TO(enc_param, KEY_ROTATION, enRotation);
   if (stVencChnParam->stCropCfg.bEnable) {
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_X, stVencChnParam->stCropCfg.stRect.s32X);
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_Y, stVencChnParam->stCropCfg.stRect.s32Y);
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_W, stVencChnParam->stCropCfg.stRect.u32Width);
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_H, stVencChnParam->stCropCfg.stRect.u32Height);
-  }else{
+    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_X,
+                           stVencChnParam->stCropCfg.stRect.s32X);
+    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_Y,
+                           stVencChnParam->stCropCfg.stRect.s32Y);
+    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_W,
+                           stVencChnParam->stCropCfg.stRect.u32Width);
+    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_H,
+                           stVencChnParam->stCropCfg.stRect.u32Height);
+  } else {
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_X, 0);
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_Y, 0);
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_W, video_width);
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_H, video_height);
   }
-
 
   if (stVencChnAttr->stVencAttr.enType == RK_CODEC_TYPE_MJPEG) {
     // MJPEG
@@ -2817,7 +2824,8 @@ RK_S32 RK_MPI_VENC_CreateChn(VENC_CHN VeChn, VENC_CHN_ATTR_S *stVencChnAttr) {
   // save venc_attr to venc chn.
   memset(&g_venc_chns[VeChn].venc_attr.attr, 0, sizeof(VENC_CHN_ATTR_S));
   memset(&g_venc_chns[VeChn].venc_attr.stRcPara, 0, sizeof(VENC_RC_PARAM_S));
-  memset(&g_venc_chns[VeChn].venc_attr.astRoiAttr, 0, sizeof(g_venc_chns[VeChn].venc_attr.astRoiAttr[8]));
+  memset(&g_venc_chns[VeChn].venc_attr.astRoiAttr, 0,
+         sizeof(g_venc_chns[VeChn].venc_attr.astRoiAttr[8]));
   g_venc_chns[VeChn].venc_attr.bFullFunc = RK_FALSE;
   memcpy(&g_venc_chns[VeChn].venc_attr.attr, stVencChnAttr,
          sizeof(VENC_CHN_ATTR_S));
@@ -2866,21 +2874,25 @@ RK_S32 RK_MPI_VENC_CreateChn(VENC_CHN VeChn, VENC_CHN_ATTR_S *stVencChnAttr) {
   PARAM_STRING_APPEND_TO(enc_param, KEY_ROTATION,
                          stVencChnAttr->stVencAttr.enRotation);
   if (g_venc_chns[VeChn].venc_attr.param.stCropCfg.bEnable) {
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_X,
-                          g_venc_chns[VeChn].venc_attr.param.stCropCfg.stRect.s32X);
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_Y,
-                          g_venc_chns[VeChn].venc_attr.param.stCropCfg.stRect.s32Y);
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_W,
-                          g_venc_chns[VeChn].venc_attr.param.stCropCfg.stRect.u32Width);
-    PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_H,
-                          g_venc_chns[VeChn].venc_attr.param.stCropCfg.stRect.u32Height);
-  }else{
+    PARAM_STRING_APPEND_TO(
+        enc_param, KEY_RECT_X,
+        g_venc_chns[VeChn].venc_attr.param.stCropCfg.stRect.s32X);
+    PARAM_STRING_APPEND_TO(
+        enc_param, KEY_RECT_Y,
+        g_venc_chns[VeChn].venc_attr.param.stCropCfg.stRect.s32Y);
+    PARAM_STRING_APPEND_TO(
+        enc_param, KEY_RECT_W,
+        g_venc_chns[VeChn].venc_attr.param.stCropCfg.stRect.u32Width);
+    PARAM_STRING_APPEND_TO(
+        enc_param, KEY_RECT_H,
+        g_venc_chns[VeChn].venc_attr.param.stCropCfg.stRect.u32Height);
+  } else {
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_X, 0);
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_Y, 0);
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_W,
-                          stVencChnAttr->stVencAttr.u32PicWidth);
+                           stVencChnAttr->stVencAttr.u32PicWidth);
     PARAM_STRING_APPEND_TO(enc_param, KEY_RECT_H,
-                          stVencChnAttr->stVencAttr.u32PicHeight);
+                           stVencChnAttr->stVencAttr.u32PicHeight);
   }
   switch (stVencChnAttr->stVencAttr.enType) {
   case RK_CODEC_TYPE_H264:
@@ -3655,17 +3667,20 @@ RK_S32 RK_MPI_VENC_SetChnParam(VENC_CHN VeChn,
     g_venc_mtx.unlock();
     return -RK_ERR_VENC_UNEXIST;
   }
-  memcpy(&g_venc_chns[VeChn].venc_attr.param, stVencChnParam, sizeof(VENC_CHN_PARAM_S));
+  memcpy(&g_venc_chns[VeChn].venc_attr.param, stVencChnParam,
+         sizeof(VENC_CHN_PARAM_S));
   VideoResolutionCfg vid_cfg;
   vid_cfg.width = g_venc_chns[VeChn].venc_attr.attr.stVencAttr.u32PicWidth;
   vid_cfg.height = g_venc_chns[VeChn].venc_attr.attr.stVencAttr.u32PicHeight;
   vid_cfg.vir_width = g_venc_chns[VeChn].venc_attr.attr.stVencAttr.u32VirWidth;
-  vid_cfg.vir_height = g_venc_chns[VeChn].venc_attr.attr.stVencAttr.u32VirHeight;
+  vid_cfg.vir_height =
+      g_venc_chns[VeChn].venc_attr.attr.stVencAttr.u32VirHeight;
   vid_cfg.x = stVencChnParam->stCropCfg.stRect.s32X;
   vid_cfg.y = stVencChnParam->stCropCfg.stRect.s32Y;
   vid_cfg.w = stVencChnParam->stCropCfg.stRect.u32Width;
   vid_cfg.h = stVencChnParam->stCropCfg.stRect.u32Height;
-  int ret = video_encoder_set_resolution(g_venc_chns[VeChn].rkmedia_flow, &vid_cfg);
+  int ret =
+      video_encoder_set_resolution(g_venc_chns[VeChn].rkmedia_flow, &vid_cfg);
   if (ret) {
     g_venc_mtx.unlock();
     return -RK_ERR_VENC_BUSY;
@@ -4228,7 +4243,7 @@ RK_S32 RK_MPI_VENC_SetResolution(VENC_CHN VeChn,
         stResolutionParam.u32Width;
     g_venc_chns[VeChn].venc_attr.attr.stVencAttr.u32PicHeight =
         stResolutionParam.u32Height;
-     g_venc_chns[VeChn].venc_attr.param.stCropCfg.bEnable = RK_FALSE;
+    g_venc_chns[VeChn].venc_attr.param.stCropCfg.bEnable = RK_FALSE;
   }
   g_venc_mtx.unlock();
   return RK_ERR_SYS_OK;
@@ -5653,7 +5668,8 @@ RK_S32 RK_MPI_ALGO_MD_DestroyChn(ALGO_MD_CHN MdChn) {
   return RK_ERR_SYS_OK;
 }
 
-RK_S32 RK_MPI_ALGO_MD_SetRegions(ALGO_MD_CHN MdChn, RECT_S *stRoiRects, RK_S32 regionNum) {
+RK_S32 RK_MPI_ALGO_MD_SetRegions(ALGO_MD_CHN MdChn, RECT_S *stRoiRects,
+                                 RK_S32 regionNum) {
   if ((MdChn < 0) || (MdChn > ALGO_MD_MAX_CHN_NUM))
     return -RK_ERR_ALGO_MD_INVALID_CHNID;
 
@@ -5665,14 +5681,16 @@ RK_S32 RK_MPI_ALGO_MD_SetRegions(ALGO_MD_CHN MdChn, RECT_S *stRoiRects, RK_S32 r
       break;
     }
     if (g_algo_md_chns[MdChn].rkmedia_flow) {
-      ImageRect *rectAttr = (ImageRect *)malloc((sizeof(ImageRect) * regionNum));
+      ImageRect *rectAttr =
+          (ImageRect *)malloc((sizeof(ImageRect) * regionNum));
       for (RK_S32 i = 0; i < regionNum; i++) {
         rectAttr[i].x = (int)stRoiRects[i].s32X;
         rectAttr[i].y = (int)stRoiRects[i].s32Y;
         rectAttr[i].w = (int)stRoiRects[i].u32Width;
         rectAttr[i].h = (int)stRoiRects[i].u32Height;
       }
-      video_move_detect_set_rects(g_algo_md_chns[MdChn].rkmedia_flow, rectAttr, regionNum);
+      video_move_detect_set_rects(g_algo_md_chns[MdChn].rkmedia_flow, rectAttr,
+                                  regionNum);
       free(rectAttr);
     }
   } while (0);
@@ -6798,8 +6816,7 @@ RK_S32 RK_MPI_MUXER_EnableChn(MUXER_CHN VmChn, MUXER_CHN_ATTR_S *pstAttr) {
   }
 
   RKMEDIA_LOGD("[%s]: muxer id: %d(s)\n", __func__, pstAttr->u32MuxerId);
-  PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_MUXER_ID,
-                         pstAttr->u32MuxerId);
+  PARAM_STRING_APPEND_TO(MuxerParamStr, KEY_MUXER_ID, pstAttr->u32MuxerId);
 
   RKMEDIA_LOGD("[%s]: pre-record time: %d(s)\n", __func__,
                pstAttr->u32PreRecTimeSec);
