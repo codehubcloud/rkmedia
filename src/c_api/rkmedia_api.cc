@@ -6661,6 +6661,14 @@ RK_S32 RK_MPI_VMIX_CreateDev(VMIX_DEV VmDev, VMIX_DEV_INFO_S *pstDevInfo) {
   PARAM_STRING_APPEND_TO(param, KEY_BUFFER_VIR_HEIGHT,
                          pstDevInfo->u32ImgHeight);
 
+  RK_BOOL bEnableBp = pstDevInfo->bEnBufPool;
+  RK_U16 u16BufPoolCnt = pstDevInfo->u16BufPoolCnt;
+
+  if (bEnableBp) {
+    PARAM_STRING_APPEND(param, KEY_MEM_TYPE, KEY_MEM_HARDWARE);
+    PARAM_STRING_APPEND_TO(param, KEY_MEM_CNT, u16BufPoolCnt);
+  }
+
   for (RK_U16 i = 0; i < pstDevInfo->u16ChnCnt; i++) {
     char rect_str[128] = {0};
     snprintf(rect_str, sizeof(rect_str), "(%d,%d,%u,%u)->(%d,%d,%u,%u)",

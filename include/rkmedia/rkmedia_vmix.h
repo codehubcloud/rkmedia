@@ -28,6 +28,8 @@ typedef struct rkVMIX_DEV_INFO_S {
   RK_U32 u32ImgWidth;
   RK_U32 u32ImgHeight;
   IMAGE_TYPE_E enImgType;
+  RK_BOOL bEnBufPool;
+  RK_U16 u16BufPoolCnt;
   VMIX_CHN_INFO_S stChnInfo[VMIX_MAX_CHN_NUM];
 } VMIX_DEV_INFO_S;
 
