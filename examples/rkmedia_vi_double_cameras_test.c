@@ -127,6 +127,8 @@ int main(int argc, char *argv[]) {
   stDevInfo.u16Fps = 30;
   stDevInfo.u32ImgWidth = disp_height;
   stDevInfo.u32ImgHeight = disp_height;
+  stDevInfo.bEnBufPool = RK_TRUE;
+  stDevInfo.u16BufPoolCnt = 2;
 
   for (RK_U8 u8VerIdx = 0; u8VerIdx < u8LayoutVer; u8VerIdx++) {
     for (RK_U8 u8HorIdx = 0; u8HorIdx < u8LayoutHor; u8HorIdx++) {
